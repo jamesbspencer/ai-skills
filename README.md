@@ -40,6 +40,7 @@ ai-skills/
 |---|---|---|
 | [`gitea`](./skills/gitea/SKILL.md) | Manage Gitea repositories, issues, PRs, and releases via `tea` CLI | Active |
 | [`commit-and-push`](./skills/commit-and-push/SKILL.md) | Pre-commit auditing, documentation synchronization, structured commit message generation, and remote push workflow | Active |
+| [`memlord`](./skills/memlord/SKILL.md) | Structured workspace memory and procedural knowledge store via MCP tools and REST API | Active |
 
 > *Tip: Keep this catalog updated as you migrate or create new skills.*
 
