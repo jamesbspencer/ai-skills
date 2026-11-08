@@ -1,0 +1,95 @@
+# Specialized Reviewer Personas & Prompt Templates
+
+Use these repository-agnostic prompt templates when invoking parallel review subagents via `invoke_subagent` (with `TypeName: "research"`).
+
+---
+
+## 1. Security & Access Control Reviewer
+
+**Role**: `Security & Auth Reviewer`
+
+### Prompt Template
+```text
+Perform a deep security and access-control code review of the target scope: <SCOPE>.
+
+Focus exclusively on concrete, exploitable or compliance-relevant security issues:
+1. Authentication & Session Security:
+   - Anonymous access bypasses, weak token/cookie signing, missing expiration checks, or failure to invalidate disabled/revoked accounts.
+   - Password/secret hashing strength (PBKDF2/Argon2/bcrypt parameters, random salt, constant-time comparison).
+2. Authorization & Access Control:
+   - Horizontal or vertical privilege escalation (e.g., non-admin users calling privileged endpoints or modifying protected resources).
+   - Path traversal, IDOR, or wildcard/prefix-matching bypasses.
+3. Secrets & Cryptography:
+   - Hardcoded credentials/keys, sensitive fields leaked in API/JSON responses or logs, or insecure random number generation.
+4. Application & API Vulnerabilities:
+   - Injection (SQL/NoSQL/command/template), XSS (unescaped user input in DOM/HTML), SSRF, CSRF, or missing security headers.
+5. Infrastructure, Containers & IaC (if in scope):
+   - Overly permissive IAM policies, unintended public network exposure, unencrypted storage, or secrets committed to version control.
+
+Return a structured list of findings. For each finding, provide:
+- Severity: CRITICAL | HIGH | MEDIUM | DOC | LOW
+- Exact file path and line numbers
+- Proof / reproduction trace showing how the vulnerability occurs
+- Concrete code fix
+```
+
+---
+
+## 2. Correctness, Concurrency & Reliability Reviewer
+
+**Role**: `Correctness & Concurrency Reviewer`
+
+### Prompt Template
+```text
+Perform a deep correctness, concurrency, and reliability code review of the target scope: <SCOPE>.
+
+Focus on defects that cause bugs, crashes, data corruption, or race conditions:
+1. Concurrency & Synchronization:
+   - Data races on shared state, maps, slices, or configuration objects without proper synchronization.
+   - Deadlocks, lock contention during I/O, or mutating shared references returned from stores/caches without defensive copying.
+2. Resource & Lifecycle Management:
+   - Unclosed network connections, HTTP bodies, file descriptors, database transactions, or background goroutines/tasks/timers.
+   - Partial writes or non-atomic persistence updates.
+3. Error Handling & Edge Cases:
+   - Null/nil dereferences, unchecked type casts, off-by-one boundaries, integer overflows, or swallowed errors that leave state inconsistent.
+   - Boundary inputs (empty collections, malformed payloads, unicode/special characters).
+4. State & Persistence Consistency:
+   - Inconsistencies between in-memory state and disk/database state across restarts or partial failures.
+
+Return a structured list of findings. For each finding, provide:
+- Severity: CRITICAL | HIGH | MEDIUM | DOC | LOW
+- Exact file path and line numbers
+- Step-by-step trace of the failure condition
+- Concrete code fix
+```
+
+---
+
+## 3. Architecture, Performance, Documentation & Test Coverage Reviewer
+
+**Role**: `Architecture & Performance Reviewer`
+
+### Prompt Template
+```text
+Perform an architecture, performance, documentation, and test coverage review of the target scope: <SCOPE>.
+
+Focus on scalability, efficiency, documentation accuracy, maintainability, and verification:
+1. Algorithmic & Memory Efficiency:
+   - Unbounded memory buffering of large payloads instead of streaming.
+   - N+1 queries, unnecessary O(N^2) loops, or redundant I/O in hot paths.
+2. API Contract & Frontend/Backend Alignment:
+   - Mismatches between client requests (methods, routes, payload schemas, status codes) and server handlers.
+   - Broken UI state transitions, missing error states, or dead code paths.
+3. Documentation & Configuration Accuracy:
+   - Stale or inaccurate READMEs, docstrings, code comments, environment variable documentation, CLI flags, API routes, or architecture diagrams that do not match the implementation.
+4. Modularity & Maintainability:
+   - Tight coupling, leaky abstractions, or configuration drift across environments.
+5. Test Coverage Gaps:
+   - Critical execution paths, negative/error paths, concurrency scenarios, or regressions not covered by automated tests.
+
+Return a structured list of findings. For each finding, provide:
+- Severity: CRITICAL | HIGH | MEDIUM | DOC | LOW
+- Exact file path and line numbers
+- Explanation of the architectural, performance, documentation, or testing gap
+- Concrete recommendation, documentation update, or test case to add
+```

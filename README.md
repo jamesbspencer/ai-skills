@@ -40,7 +40,8 @@ ai-skills/
 |---|---|---|
 | [`gitea`](./skills/gitea/SKILL.md) | Manage Gitea repositories, issues, PRs, and releases via `tea` CLI | Active |
 | [`commit-and-push`](./skills/commit-and-push/SKILL.md) | Pre-commit auditing, documentation synchronization, structured commit message generation, and remote push workflow | Active |
-| [`memlord`](./skills/memlord/SKILL.md) | Structured workspace memory and procedural knowledge store via MCP tools and REST API | Active |
+| [`code-review`](./skills/code-review/SKILL.md) | Iterative parallel multi-agent code review with automated remediation of security, reliability, architecture, and documentation issues | Active |
+| [`openwebui-knowledge`](./skills/openwebui-knowledge/SKILL.md) | Open WebUI Knowledge Base (RAG) integration to query, search, create, and ingest documents and knowledge collections | Active |
 
 > *Tip: Keep this catalog updated as you migrate or create new skills.*
 
@@ -88,30 +89,48 @@ Brief introduction explaining the goal and high-level strategy.
 
 ## 🚀 Installation & Deployment
 
-You can link skills from this repository directly into your agent configurations.
+Use the bundled [`install.sh`](./install.sh) script to quickly symlink or copy skills into your agent environments.
 
-### 1. Global Installation (Antigravity / Gemini)
-
-Link individual skills into your global configuration root (`~/.gemini/config/skills/`):
+### Quick Start
 
 ```bash
-# Link a single skill globally
-ln -s "/path/to/ai-skills/skills/<skill-name>" ~/.gemini/config/skills/<skill-name>
+# Link all skills globally into ~/.gemini/config/skills (Default)
+./install.sh
 
-# Or link all skills
-for skill in /path/to/ai-skills/skills/*; do
-  [ -d "$skill" ] && ln -sf "$skill" ~/.gemini/config/skills/
-done
+# Link specific skills only
+./install.sh code-review commit-and-push
+
+# Preview actions before applying
+./install.sh --dry-run
 ```
 
-### 2. Workspace / Project-Specific Installation
-
-To use a skill only within a specific project repository, link it into the project's local agent configuration:
+### Supported Installation Targets
 
 ```bash
-# In the root of your target project
-mkdir -p .agents/skills
-ln -s "/path/to/ai-skills/skills/<skill-name>" .agents/skills/<skill-name>
+# 1. Antigravity / Gemini CLI (~/.gemini/config/skills) - Default
+./install.sh --gemini
+
+# 2. Universal Agents directory (~/.agents/skills)
+./install.sh --agents
+
+# 3. Workspace / Project-specific directory (./.agents/skills)
+./install.sh --workspace
+
+# 4. Custom destination path
+./install.sh --target /path/to/skills
+```
+
+### Advanced Options
+
+```bash
+# Copy files directly instead of symlinking
+./install.sh --copy
+
+# Force overwrite existing links/directories (automatically backs up existing directories)
+./install.sh --force
+
+# List all available skills in this repository
+./install.sh --list
 ```
 
 ---

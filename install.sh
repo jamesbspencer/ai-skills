@@ -1,0 +1,312 @@
+#!/usr/bin/env bash
+#
+# install.sh - Installs or symlinks AI skills into agent configuration directories
+#
+
+set -euo pipefail
+
+SCRIPT_DIR="$(CDPATH="" cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+SKILLS_DIR="${SCRIPT_DIR}/skills"
+
+# Default configuration
+DEFAULT_TARGET="${HOME}/.gemini/config/skills"
+TARGET_DIR="${DEFAULT_TARGET}"
+INSTALL_MODE="symlink"   # "symlink" or "copy"
+FORCE=false
+DRY_RUN=false
+TARGET_LABEL="Antigravity / Gemini (~/.gemini/config/skills)"
+
+# Colors for output
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+BLUE='\033[0;34m'
+CYAN='\033[0;36m'
+BOLD='\033[1m'
+NC='\033[0m' # No Color
+
+show_help() {
+  printf "%b" "\
+${BOLD}AI Skills Installer${NC}
+
+${BOLD}USAGE:${NC}
+  ./install.sh [OPTIONS] [SKILL_NAME...]
+
+${BOLD}DESCRIPTION:${NC}
+  Symlinks (or copies) skills from this repository into your agent configuration
+  directory (e.g. ~/.gemini/config/skills or ~/.agents/skills).
+
+  If no specific skill names are given, all available skills are installed.
+
+${BOLD}OPTIONS:${NC}
+  -g, --gemini            Install to ~/.gemini/config/skills (Default)
+  -a, --agents            Install to ~/.agents/skills
+  -w, --workspace [DIR]   Install locally into workspace ([DIR]/.agents/skills, default: ./.agents/skills)
+      --workspace=DIR     Install into specific workspace directory
+  -t, --target <DIR>      Install into a custom target directory
+  -s, --symlink           Install via symbolic links (Default, auto-updates with git pull)
+  -c, --copy              Install via copying files directly
+  -f, --force             Overwrite existing skills/symlinks without prompting (creates backup of existing directories)
+  -d, --dry-run           Show planned actions without modifying files
+  -l, --list              List all available skills in this repository
+  -h, --help              Show this help message
+
+${BOLD}EXAMPLES:${NC}
+  ./install.sh                              # Link all skills to ~/.gemini/config/skills
+  ./install.sh code-review commit-and-push  # Link only specific skills
+  ./install.sh --agents                     # Link all skills to ~/.agents/skills
+  ./install.sh --workspace                  # Link skills into current workspace (.agents/skills)
+  ./install.sh --copy --force               # Copy skills instead of symlinking, overwriting existing
+  ./install.sh --list                       # Show available skills
+"
+}
+
+list_skills() {
+  echo -e "${BOLD}Available skills in this repository:${NC}\n"
+  for skill_path in "${SKILLS_DIR}"/*; do
+    if [[ -d "$skill_path" && -f "${skill_path}/SKILL.md" ]]; then
+      local name
+      name="$(basename "$skill_path")"
+      local desc
+      desc=$(awk '
+        BEGIN { in_desc = 0; desc_text = "" }
+        /^description:[[:space:]]*>-?[[:space:]]*$/ { in_desc = 1; next }
+        /^description:[[:space:]]*/ {
+          sub(/^description:[[:space:]]*/, "")
+          print
+          exit
+        }
+        in_desc {
+          if (/^[a-zA-Z0-9_-]+:/ || /^---$/) exit
+          if (/^[[:space:]]+/) {
+            sub(/^[[:space:]]+/, "")
+            desc_text = (desc_text == "" ? $0 : desc_text " " $0)
+          } else {
+            exit
+          }
+        }
+        END { if (desc_text != "") print desc_text }
+      ' "${skill_path}/SKILL.md" | cut -c 1-85)
+      printf "  ${CYAN}%-20s${NC} %s\n" "$name" "$desc"
+    fi
+  done
+  echo ""
+}
+
+# Parse command-line options
+SELECTED_SKILLS=()
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    -h|--help)
+      show_help
+      exit 0
+      ;;
+    -l|--list)
+      list_skills
+      exit 0
+      ;;
+    -g|--gemini)
+      TARGET_DIR="${HOME}/.gemini/config/skills"
+      TARGET_LABEL="Antigravity / Gemini (~/.gemini/config/skills)"
+      shift
+      ;;
+    -a|--agents)
+      TARGET_DIR="${HOME}/.agents/skills"
+      TARGET_LABEL="Agents (~/.agents/skills)"
+      shift
+      ;;
+    -w=*|--workspace=*)
+      TARGET_DIR="${1#*=}/.agents/skills"
+      TARGET_LABEL="Workspace (${TARGET_DIR})"
+      shift
+      ;;
+    -w|--workspace)
+      if [[ -n "${2:-}" && ! "$2" =~ ^- && -d "$2" ]]; then
+        TARGET_DIR="$2/.agents/skills"
+        shift 2
+      else
+        TARGET_DIR="$(pwd)/.agents/skills"
+        shift
+      fi
+      TARGET_LABEL="Workspace (${TARGET_DIR})"
+      ;;
+    -t=*|--target=*)
+      TARGET_DIR="${1#*=}"
+      TARGET_LABEL="Custom (${TARGET_DIR})"
+      shift
+      ;;
+    -t|--target)
+      if [[ -z "${2:-}" ]]; then
+        echo -e "${RED}Error: --target requires a directory path.${NC}" >&2
+        exit 1
+      fi
+      TARGET_DIR="$2"
+      TARGET_LABEL="Custom (${TARGET_DIR})"
+      shift 2
+      ;;
+    -s|--symlink)
+      INSTALL_MODE="symlink"
+      shift
+      ;;
+    -c|--copy)
+      INSTALL_MODE="copy"
+      shift
+      ;;
+    -f|--force)
+      FORCE=true
+      shift
+      ;;
+    -d|--dry-run)
+      DRY_RUN=true
+      shift
+      ;;
+    -*)
+      echo -e "${RED}Unknown option: $1${NC}" >&2
+      show_help
+      exit 1
+      ;;
+    *)
+      SELECTED_SKILLS+=("$1")
+      shift
+      ;;
+  esac
+done
+
+# If no specific skills chosen, collect all skills from repository
+if [[ ${#SELECTED_SKILLS[@]} -eq 0 ]]; then
+  for skill_path in "${SKILLS_DIR}"/*; do
+    if [[ -d "$skill_path" && -f "${skill_path}/SKILL.md" ]]; then
+      SELECTED_SKILLS+=("$(basename "$skill_path")")
+    fi
+  done
+fi
+
+if [[ ${#SELECTED_SKILLS[@]} -eq 0 ]]; then
+  echo -e "${RED}No skills found in ${SKILLS_DIR}.${NC}" >&2
+  exit 1
+fi
+
+echo -e "${BOLD}=== AI Skills Installer ===${NC}"
+echo -e "Target Directory: ${BLUE}${TARGET_DIR}${NC} (${TARGET_LABEL})"
+echo -e "Install Mode:     ${BLUE}${INSTALL_MODE}${NC}"
+if [[ "$DRY_RUN" == true ]]; then
+  echo -e "Mode:             ${YELLOW}DRY-RUN (No changes will be made)${NC}"
+fi
+echo ""
+
+# Ensure target directory exists
+if [[ "$DRY_RUN" == false ]]; then
+  mkdir -p "$TARGET_DIR"
+fi
+
+SUCCESS_COUNT=0
+SKIP_COUNT=0
+ERROR_COUNT=0
+
+for skill in "${SELECTED_SKILLS[@]}"; do
+  # Validate skill identifier to prevent directory traversal and option injection attacks
+  if [[ ! "$skill" =~ ^[a-zA-Z0-9_-]+$ ]]; then
+    echo -e "❌ ${RED}Invalid skill name '${skill}': names must strictly contain alphanumeric characters, hyphens, and underscores.${NC}" >&2
+    ((ERROR_COUNT++))
+    continue
+  fi
+
+  SRC="${SKILLS_DIR}/${skill}"
+  DEST="${TARGET_DIR}/${skill}"
+
+  if [[ ! -d "$SRC" || ! -f "${SRC}/SKILL.md" ]]; then
+    echo -e "❌ ${RED}Skill '${skill}' not found in ${SKILLS_DIR}${NC}"
+    ((ERROR_COUNT++))
+    continue
+  fi
+
+  # Check if destination already exists
+  if [[ -L "$DEST" ]]; then
+    CURRENT_LINK="$(readlink "$DEST" || true)"
+    if [[ "$INSTALL_MODE" == "symlink" && "$CURRENT_LINK" == "$SRC" ]]; then
+      if [[ "$FORCE" == false ]]; then
+        echo -e "⏩ ${CYAN}${skill}${NC}: Already linked to repository (Up-to-date)"
+        ((SKIP_COUNT++))
+        continue
+      fi
+    fi
+
+    if [[ "$FORCE" == true ]]; then
+      if [[ "$DRY_RUN" == false ]]; then
+        rm "$DEST"
+      fi
+      if [[ "$CURRENT_LINK" == "$SRC" && "$INSTALL_MODE" == "copy" ]]; then
+        echo -e "🔄 ${YELLOW}${skill}${NC}: Replacing existing symlink with copy..."
+      else
+        echo -e "🔄 ${YELLOW}${skill}${NC}: Replaced existing symlink (was pointing to ${CURRENT_LINK})"
+      fi
+    else
+      echo -e "⚠️  ${YELLOW}${skill}${NC}: Symlink already exists -> ${CURRENT_LINK} (Use --force to overwrite)"
+      ((SKIP_COUNT++))
+      continue
+    fi
+  elif [[ -d "$DEST" ]]; then
+    if [[ "$FORCE" == true ]]; then
+      BACKUP="${DEST}.backup.$(date +%Y%m%d%H%M%S)_$$"
+      echo -e "📦 ${YELLOW}${skill}${NC}: Existing directory detected. Backing up to $(basename "$BACKUP")..."
+      if [[ "$DRY_RUN" == false ]]; then
+        mv "$DEST" "$BACKUP"
+      fi
+    else
+      echo -e "⚠️  ${YELLOW}${skill}${NC}: Existing directory found at target. (Use --force to backup and overwrite)"
+      ((SKIP_COUNT++))
+      continue
+    fi
+  elif [[ -e "$DEST" ]]; then
+    if [[ "$FORCE" == true ]]; then
+      if [[ "$DRY_RUN" == false ]]; then
+        rm -rf "$DEST"
+      fi
+    else
+      echo -e "⚠️  ${YELLOW}${skill}${NC}: File already exists at target. (Use --force to overwrite)"
+      ((SKIP_COUNT++))
+      continue
+    fi
+  fi
+
+  # Perform installation
+  if [[ "$INSTALL_MODE" == "symlink" ]]; then
+    if [[ "$DRY_RUN" == true ]]; then
+      echo -e "🔗 [DRY-RUN] Would symlink: ${DEST} -> ${SRC}"
+      ((SUCCESS_COUNT++))
+    else
+      if ln -s "$SRC" "$DEST"; then
+        echo -e "✅ ${GREEN}${skill}${NC}: Successfully symlinked -> ${SRC}"
+        ((SUCCESS_COUNT++))
+      else
+        echo -e "❌ ${RED}${skill}${NC}: Failed to create symlink at ${DEST}" >&2
+        ((ERROR_COUNT++))
+      fi
+    fi
+  else
+    if [[ "$DRY_RUN" == true ]]; then
+      echo -e "📋 [DRY-RUN] Would copy: ${SRC} -> ${DEST}"
+      ((SUCCESS_COUNT++))
+    else
+      if cp -R "$SRC" "$DEST"; then
+        echo -e "✅ ${GREEN}${skill}${NC}: Successfully copied to ${DEST}"
+        ((SUCCESS_COUNT++))
+      else
+        echo -e "❌ ${RED}${skill}${NC}: Failed to copy to ${DEST}" >&2
+        ((ERROR_COUNT++))
+      fi
+    fi
+  fi
+done
+
+echo ""
+echo -e "${BOLD}=== Summary ===${NC}"
+echo -e "Installed / Updated: ${GREEN}${SUCCESS_COUNT}${NC}"
+echo -e "Skipped:             ${CYAN}${SKIP_COUNT}${NC}"
+if [[ $ERROR_COUNT -gt 0 ]]; then
+  echo -e "Errors:              ${RED}${ERROR_COUNT}${NC}"
+  exit 1
+fi
+
+echo -e "\n🎉 ${BOLD}Done!${NC}"
