@@ -63,6 +63,9 @@ EXPECTED_SKILLS=(
   handoff
   writing-for-agents
   architecture-review
+  minimal-mode
+  repo-audit
+  shortcut-debt
 )
 for skill in "${EXPECTED_SKILLS[@]}"; do
   assert_match "(^|[[:space:]])${skill}([[:space:]]|$)" "$output" "--list lists ${skill}"

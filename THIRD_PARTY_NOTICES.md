@@ -1,6 +1,6 @@
 # Third-Party Notices
 
-This repository vendors and adapts skills from the following upstream open-source project.
+This repository vendors and adapts skills from the following upstream open-source projects.
 
 ## [`mattpocock/skills`](https://github.com/mattpocock/skills)
 
@@ -38,6 +38,54 @@ This repository vendors and adapts skills from the following upstream open-sourc
 MIT License
 
 Copyright (c) 2026 Matt Pocock
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+---
+
+## [`DietrichGebert/ponytail`](https://github.com/DietrichGebert/ponytail)
+
+- **Upstream Repository**: https://github.com/DietrichGebert/ponytail
+- **Pinned Commit**: `c018488` (`v5.4.0`)
+- **License**: MIT
+
+### Vendored & Renamed Skills
+
+| Local Path | Upstream Path |
+|---|---|
+| [`skills/minimal-mode/`](./skills/minimal-mode/) *(renamed from `ponytail`)* | [`skills/ponytail/`](https://github.com/DietrichGebert/ponytail/tree/c018488/skills/ponytail) |
+| [`skills/repo-audit/`](./skills/repo-audit/) *(renamed from `ponytail-audit`)* | [`skills/ponytail-audit/`](https://github.com/DietrichGebert/ponytail/tree/c018488/skills/ponytail-audit) |
+| [`skills/shortcut-debt/`](./skills/shortcut-debt/) *(renamed from `ponytail-debt`)* | [`skills/ponytail-debt/`](https://github.com/DietrichGebert/ponytail/tree/c018488/skills/ponytail-debt) |
+
+### Adapted Into Local Skills
+
+| Local Skill | Upstream Source | What Was Adapted |
+|---|---|---|
+| [`skills/code-review/`](./skills/code-review/) | [`skills/ponytail-review/`](https://github.com/DietrichGebert/ponytail/tree/c018488/skills/ponytail-review) | Lean/anti-bloat checklist (`delete`, `reuse`, `stdlib/native`, `yagni`, `merge`, `split`), outside-diff caller checks, expected-load assumption, and `shortcut:` comment respect |
+
+### MIT License
+
+```text
+MIT License
+
+Copyright (c) 2026 DietrichGebert
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

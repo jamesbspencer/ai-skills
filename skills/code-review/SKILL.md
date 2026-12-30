@@ -9,7 +9,7 @@ description: >-
   iterations. Use this skill when the user asks for a code review, multi-agent
   code review, deep code review, security/architecture audit, PR review, or
   pre-merge verification across any repository or language.
-version: 1.1.0
+version: 1.2.0
 author: Antigravity
 license: MIT
 platforms: [linux, macos]
@@ -79,7 +79,7 @@ from the previous iteration):
 2. **`Correctness, Concurrency & Reliability Reviewer`** (`Role: "Correctness & Concurrency Reviewer"`):
    - Audits business logic, edge cases, race conditions/synchronization, resource/memory/stream leaks, error propagation, state consistency, and backwards compatibility.
 3. **`Architecture, Performance, Documentation & Test Reviewer`** (`Role: "Architecture & Performance Reviewer"`):
-   - Audits algorithmic/streaming complexity, memory bounds, API/UI contract consistency, database/cloud efficiency, maintainability, **documented repo standards + Fowler code smell baseline** (judgment calls overridden by repo standards), documentation accuracy/completeness, and missing unit/integration tests.
+   - Audits algorithmic/streaming complexity, memory bounds, API/UI contract consistency, database/cloud efficiency, maintainability, **documented repo standards + Fowler code smell baseline** (judgment calls overridden by repo standards), **lean/anti-bloat checks** (`delete`, `reuse`, `stdlib/native`, `yagni`, `merge`, `split`, respecting deliberate `shortcut:` comments), documentation accuracy/completeness, and missing unit/integration tests.
 4. **Optional `Spec Fidelity Reviewer`** (`Role: "Spec Fidelity Reviewer"` — invoke when an originating issue or spec is present):
    - Runs in an isolated read-only context against the diff and originating spec/issue to report missing/partial requirements, unintended scope creep, and requirements implemented inaccurately, citing exact spec lines. Keeps **Spec** fidelity separate from **Standards** compliance so neither masks the other.
 
@@ -152,7 +152,7 @@ for extensive audits) using the structure below:
 | :--- | :--- | :--- |
 | Security & Auth Reviewer | Authn/Authz, Secrets, Infra | ... |
 | Correctness & Concurrency Reviewer | Logic, Races, Error Handling | ... |
-| Architecture & Performance Reviewer | Design, Standards, Smells, Docs, Tests | ... |
+| Architecture & Performance Reviewer | Design, Standards, Smells, Lean, Docs, Tests | ... |
 | Spec Fidelity Reviewer (if invoked) | Originating Issue / Spec Alignment | ... |
 
 ## 4. Remediated Findings (Critical, High, Medium & Documentation)
@@ -174,3 +174,4 @@ for extensive audits) using the structure below:
 ## Attribution
 
 - The documented repo standards check, Fowler code smell baseline, and optional `Spec Fidelity Reviewer` axis are adapted from [`mattpocock/skills` (`skills/engineering/code-review`)](https://github.com/mattpocock/skills/tree/558baad/skills/engineering/code-review) (MIT License, commit `558baad`). See [`THIRD_PARTY_NOTICES.md`](../../THIRD_PARTY_NOTICES.md).
+- The lean/anti-bloat checklist, outside-diff caller checks, expected-load assumption, and `shortcut:` comment convention are adapted from [`DietrichGebert/ponytail` (`skills/ponytail-review`)](https://github.com/DietrichGebert/ponytail/tree/c018488/skills/ponytail-review) (MIT License, commit `c018488`). See [`THIRD_PARTY_NOTICES.md`](../../THIRD_PARTY_NOTICES.md).

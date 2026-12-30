@@ -52,9 +52,11 @@ Focus on defects that cause bugs, crashes, data corruption, or race conditions:
    - Partial writes or non-atomic persistence updates.
 3. Error Handling & Edge Cases:
    - Null/nil dereferences, unchecked type casts, off-by-one boundaries, integer overflows, or swallowed errors that leave state inconsistent.
-   - Boundary inputs (empty collections, malformed payloads, unicode/special characters).
+   - Boundary inputs (empty collections, malformed payloads, unicode/special characters) — test values just below and just above each limit against the rule the code itself follows.
+   - Callers outside the diff: when a signature, return value, or behavior changes, grep every caller to catch broken untouched code and fixes applied in only one caller while the shared function stays broken.
 4. State & Persistence Consistency:
    - Inconsistencies between in-memory state and disk/database state across restarts or partial failures.
+   - Judge scale/concurrency findings against the repo's expected load (from README/deploy config: single-user script vs. multi-user/multi-process service), and state which load you assumed.
 
 Return a structured list of findings. For each finding, provide:
 - Severity: CRITICAL | HIGH | MEDIUM | DOC | LOW
@@ -98,6 +100,14 @@ Focus on scalability, efficiency, documentation accuracy, maintainability, and v
      - *Message Chains* → hide long `a.b().c().d()` walks behind one method.
      - *Middle Man* → drop wrappers that only delegate onward.
      - *Refused Bequest* → replace ignored inheritance with composition.
+   - **Lean / Anti-Bloat checks** (prefer fixes that delete code; never add unrequested layers or config; report overlapping Fowler/Lean items once, and let Lean/YAGNI govern *adding* new types or abstractions):
+     - *delete*: dead code, unused options/flags/config, speculative features (grep the tree first).
+     - *reuse*: an existing helper, component, or pattern already in the repo (name the path).
+     - *stdlib / native*: standard library or platform already provides it; new dependency added for a few lines.
+     - *yagni*: abstraction with one implementation, config nobody sets.
+     - *merge*: near-copies that must change together.
+     - *split*: one function mixing unrelated jobs — split by job, never by line count.
+   - A deliberate shortcut marked with a `shortcut:` (or older `ponytail:`) comment that names its ceiling and upgrade trigger is a decision, not a finding, unless the repo's expected load (from README/deploy config: single-user script vs. multi-user/multi-process service) already crosses it. This applies only to lean/scale trade-offs; a `shortcut:` comment never exempts security, auth, trust-boundary validation, or data-loss defects.
 5. Test Coverage Gaps:
    - Critical execution paths, negative/error paths, concurrency scenarios, or regressions not covered by automated tests.
 

@@ -44,7 +44,7 @@ ai-skills/
 |---|---|---|
 | [`gitea`](./skills/gitea/SKILL.md) | Manage Gitea repositories, issues, PRs, releases, and Actions via `gt` CLI (`gitea-cli`) | Active |
 | [`cpr`](./skills/cpr/SKILL.md) | Commit, push, and PR workflow: pre-commit PII auditing, documentation sync, conventional commits, push, and GitHub (`gh`) / Gitea (`gt`) PR creation/update with visual Summary, Evidence, and Merge Danger template | Active |
-| [`code-review`](./skills/code-review/SKILL.md) | Iterative parallel multi-agent code review (Security, Correctness, Architecture/Standards/Fowler smells, Docs, Tests, optional Spec Fidelity) with automated remediation loop | Active |
+| [`code-review`](./skills/code-review/SKILL.md) | Iterative parallel multi-agent code review (Security, Correctness, Architecture/Standards/Fowler smells/Lean anti-bloat, Docs, Tests, optional Spec Fidelity) with automated remediation loop | Active |
 | [`plan`](./skills/plan/SKILL.md) | End-to-end planning workflow combining align (`grilling` + `domain-modeling`), spec synthesis with confirmed test seams, and tracer-bullet tickets with blocking edges (local, GitHub `gh`, or Gitea `gt`) | Active |
 | [`openwebui-knowledge`](./skills/openwebui-knowledge/SKILL.md) | Open WebUI Knowledge Base (RAG) integration to query, search, create, and ingest documents and knowledge collections | Active |
 
@@ -77,6 +77,16 @@ ai-skills/
 | [`handoff`](./skills/handoff/SKILL.md) | Compact the current conversation into a portable handoff document for another agent or directory |
 | [`writing-for-agents`](./skills/writing-for-agents/SKILL.md) | Guidance for writing skills, `AGENTS.md`/`CLAUDE.md`, and pointer-linked agent documentation |
 | [`architecture-review`](./skills/architecture-review/SKILL.md) | Survey a codebase for deepening opportunities and present candidates as a visual HTML report |
+
+### Curated Upstream Skills (from [`DietrichGebert/ponytail`](https://github.com/DietrichGebert/ponytail) @ `c018488`, MIT)
+
+> **Note:** Upstream `ponytail-review` is folded into [`code-review`](./skills/code-review/SKILL.md) (Lean/anti-bloat, outside-diff caller, and `shortcut:` checks). Upstream `ponytail-task-to-pr`, `ponytail-gain`, `ponytail-help`, and all plugin hooks/host adapters are intentionally excluded. See [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md) for the exact mapping and MIT license text.
+
+| Skill Name | Description |
+|---|---|
+| [`minimal-mode`](./skills/minimal-mode/SKILL.md) | Lazy senior dev mode (`lite`/`full`/`ultra`): smallest complete change that solves the task without cutting validation, security, or tests *(renamed from `ponytail`)* |
+| [`repo-audit`](./skills/repo-audit/SKILL.md) | One-shot read-only quality and bloat audit of a whole repo, ranked in plain English *(renamed from `ponytail-audit`; complements `architecture-review`)* |
+| [`shortcut-debt`](./skills/shortcut-debt/SKILL.md) | Harvest `shortcut:` (and legacy `ponytail:`) comments into a tracked debt ledger with `no-trigger` rot flagging *(renamed from `ponytail-debt`)* |
 
 > *Tip: Keep this catalog updated as you migrate, vendor, or create new skills.*
 
@@ -192,4 +202,6 @@ Use the bundled [`install.sh`](./install.sh) script to quickly symlink or copy s
 ## 📄 License & Attribution
 
 - Custom skills in this repository: Internal / Personal Use (unless specified otherwise in the skill's frontmatter).
-- Vendored and adapted skills from [`mattpocock/skills`](https://github.com/mattpocock/skills) (pinned at `558baad`): MIT License. Full mapping and copyright notice in [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md).
+- Vendored and adapted skills from [`mattpocock/skills`](https://github.com/mattpocock/skills) (pinned at `558baad`): MIT License.
+- Vendored and adapted skills from [`DietrichGebert/ponytail`](https://github.com/DietrichGebert/ponytail) (pinned at `c018488`, `v5.4.0`): MIT License.
+- Full mapping and copyright notices in [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md).
