@@ -1,6 +1,6 @@
 # Specialized Reviewer Personas & Prompt Templates
 
-Use these repository-agnostic prompt templates when invoking parallel review subagents via `invoke_subagent` (with `TypeName: "research"`).
+Use these repository-agnostic prompt templates when invoking parallel review subagents via `invoke_subagent` (with `TypeName: "research"`). Keep findings concise: cite exact file/line numbers, a minimal proof trace, and a concrete fix without restating unchanged surrounding code.
 
 ---
 

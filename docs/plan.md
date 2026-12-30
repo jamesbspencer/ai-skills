@@ -21,7 +21,7 @@
    - *Exit gate:* No open frontier decisions remain; user confirms shared understanding.
 2. **Phase 2 — Spec:** Synthesizes what Phase 1 settled with no new interviewing. Confirms **test seams** first (preferring existing, highest-level seams—ideally one). Drafts the spec using `spec-template.md` (Problem Statement, Solution, User Stories, Implementation Decisions, Testing Decisions, Out of Scope, Further Notes) and optionally publishes it to `.scratch/<feature-slug>/spec.md`, GitHub (`gh`), or Gitea (`gt`, labeled `ready-for-agent`).
    - *Exit gate:* User approves the spec.
-3. **Phase 3 — Tickets:** Breaks the approved spec into **tracer-bullet vertical slices** sized for one fresh agent context window each (prefactoring first, or expand–contract batches for wide refactors). Quizzes you on titles, blocking edges, and granularity before publishing to `.scratch/<feature-slug>/issues/<NN>-<slug>.md` or as `ready-for-agent` issues in dependency order on GitHub/Gitea.
+3. **Phase 3 — Tickets:** Breaks the approved spec into **tracer-bullet vertical slices** sized for one fresh agent context window each (linking to the spec/seams instead of duplicating prose, and splitting if execution requires reading unrelated subsystems; prefactoring first, or expand–contract batches for wide refactors). Quizzes you on titles, blocking edges, and granularity before publishing to `.scratch/<feature-slug>/issues/<NN>-<slug>.md` or as `ready-for-agent` issues in dependency order on GitHub/Gitea.
 
 You can skip straight into **Phase 2** (if decisions are already settled) or **Phase 3** (if a spec already exists).
 

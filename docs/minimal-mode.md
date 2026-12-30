@@ -1,7 +1,7 @@
 # `minimal-mode`
 
 > **Skill definition:** [`skills/minimal-mode/SKILL.md`](../skills/minimal-mode/SKILL.md)  
-> **Origin:** Curated from [`DietrichGebert/ponytail`](https://github.com/DietrichGebert/ponytail) (MIT, `c018488`, `v5.4.0`, renamed from `ponytail`)
+> **Origin:** Curated from [`DietrichGebert/ponytail`](https://github.com/DietrichGebert/ponytail) (MIT, `c018488`, `v5.4.0`, renamed from `ponytail`), with output & scope discipline adapted from [`forrestchang/andrej-karpathy-skills`](https://github.com/forrestchang/andrej-karpathy-skills) and [`JuliusBrussee/caveman`](https://github.com/JuliusBrussee/caveman)
 
 ---
 
@@ -25,6 +25,8 @@ shortcut: <the limit>, <when to upgrade>
 ```
 
 (which [`repo-audit`](./repo-audit.md)'s Shortcut Debt mode later tracks). Every reply closes with one or two lines stating what was skipped/not checked and any risk the user must know.
+
+It also enforces **output & scope discipline**: state assumptions/ambiguity before editing, keep changes surgical (remove only orphans your own change creates), use terse prose matching the active level while preserving code/commands/paths/errors verbatim, and apply an **auto-clarity escape** (normal prose for security warnings, destructive/irreversible actions, or ambiguity). External runtime tools (e.g., `rtk`, `context-mode`) are intentionally excluded to keep this skill pure Markdown.
 
 It supports three intensity levels:
 

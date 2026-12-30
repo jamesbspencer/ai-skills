@@ -169,7 +169,9 @@ done
 for ref in grilling.md triage.md; do
   assert_eq true "$([[ -f "${TMP_ALL}/plan/references/${ref}" ]] && echo true || echo false)" "plan reference accessible: ${ref}"
 done
-assert_eq true "$([[ -f "${TMP_ALL}/writing-for-agents/references/refactoring-instructions.md" ]] && echo true || echo false)" "writing-for-agents reference accessible: refactoring-instructions.md"
+for ref in refactoring-instructions.md token-efficiency.md; do
+  assert_eq true "$([[ -f "${TMP_ALL}/writing-for-agents/references/${ref}" ]] && echo true || echo false)" "writing-for-agents reference accessible: ${ref}"
+done
 
 # 12b. Test --copy preserves repo-audit, plan, and writing-for-agents references
 TMP_COPY_RA=$(mktemp -d)
@@ -181,7 +183,9 @@ done
 for ref in grilling.md triage.md; do
   assert_eq true "$([[ -f "${TMP_COPY_RA}/plan/references/${ref}" ]] && echo true || echo false)" "--copy includes plan reference: ${ref}"
 done
-assert_eq true "$([[ -f "${TMP_COPY_RA}/writing-for-agents/references/refactoring-instructions.md" ]] && echo true || echo false)" "--copy includes writing-for-agents reference: refactoring-instructions.md"
+for ref in refactoring-instructions.md token-efficiency.md; do
+  assert_eq true "$([[ -f "${TMP_COPY_RA}/writing-for-agents/references/${ref}" ]] && echo true || echo false)" "--copy includes writing-for-agents reference: ${ref}"
+done
 
 # 13. Test empty --target= and --workspace= rejection
 set +e

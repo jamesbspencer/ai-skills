@@ -11,6 +11,11 @@ Start the document with the date and time you wrote it, and tell the next agent 
 
 Include a "suggested skills" section in the document, naming which skills the next agent should call the Skill tool for.
 
+To survive compaction without rework, also record (when not already captured in another artifact—otherwise link its path or URL):
+- **Active rules & constraints** that generic summaries tend to drop (repo conventions, guardrails, user preferences).
+- **Rejected approaches** (and why) so the next agent does not repeat dead ends.
+- **Exact next command or seam** to resume work and verification immediately.
+
 Do not duplicate content already captured in other artifacts (specs, plans, ADRs, issues, commits, diffs). Reference them by path or URL instead.
 
 Redact any sensitive information, such as API keys, passwords, or personally identifiable information.

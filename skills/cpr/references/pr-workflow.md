@@ -4,7 +4,7 @@ When pushing from a non-default branch (e.g., `feature/<slug>`), detect the host
 
 ## PR Body Template
 
-Keep prose brief and use `GLOSSARY.md` terms if present. Always pass PR bodies via a single-quoted heredoc (`<<'EOF'`) or `--body-file -` so `$VAR` and backticks are never expanded by the shell:
+Keep prose brief and high-signal, and use `GLOSSARY.md` terms if present. Switch to full, unambiguous prose (auto-clarity) for breaking changes, migrations, security implications, and `Merge Danger` notes. Always pass PR bodies via a single-quoted heredoc (`<<'EOF'`) or `--body-file -` so `$VAR` and backticks are never expanded by the shell:
 
 ```markdown
 ## Summary

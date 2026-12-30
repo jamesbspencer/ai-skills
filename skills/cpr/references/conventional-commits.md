@@ -40,10 +40,11 @@ A structured guide for formatting commit messages according to the Conventional 
 
 ### 2. Body Structure
 Provide context answering **why** the change was made, **what** changed, and **how** it was validated:
-- Lead with a 1–2 sentence contextual summary.
+- Lead with a 1–2 sentence contextual summary; drop narration and use tight, imperative bullets stating *why* and *impact*.
 - Use bullet points for distinct modifications.
 - Group related file changes.
 - Mention verification steps or automated test results.
+- Use full, unambiguous prose (auto-clarity) for breaking changes, migrations, or security impacts.
 
 ### 3. Breaking Changes
 Denote breaking changes using either:

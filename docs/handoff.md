@@ -16,6 +16,7 @@ Every handoff document:
 - Includes a **Suggested Skills** section naming the specific skills the next agent should invoke.
 - **Avoids duplicating existing artifacts:** Links to specs, plans, ADRs, issues, commits, and diffs by path or URL instead of copy-pasting their contents.
 - **Redacts sensitive data:** Strips API keys, passwords, tokens, and PII before writing.
+- **Preserves compaction-critical state:** Captures active rules/constraints, rejected approaches (to prevent loops), and the exact next command or seam—recommended around ~70–80% context usage.
 - **Accepts optional focus arguments** describing what the next session will be used for, tailoring the summary to that goal.
 
 ---

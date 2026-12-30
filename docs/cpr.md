@@ -25,7 +25,7 @@ It executes six structured phases:
 
 - **Prevents accidental secret leaks:** Running `check-pii.sh` plus a manual diff inspection catches keys, tokens, personal domains, and unignored `.env` files *before* they ever enter git history.
 - **Keeps documentation permanently synchronized:** Forces a deliberate check of READMEs, docs, and diagrams on every commit so documentation never drifts silently.
-- **Produces high-signal commits and PRs:** Conventional commits give clean history, and the `Summary` / `Evidence` / `Merge Danger` PR template lets reviewers grasp impact and rollback risk in seconds.
+- **Produces high-signal commits and PRs:** Conventional commits and PR bodies stay terse with auto-clarity for breaking changes, migrations, security implications, and `Merge Danger`; the `Summary` / `Evidence` / `Merge Danger` PR template lets reviewers grasp impact and rollback risk in seconds.
 - **Works seamlessly on both GitHub and Gitea:** Uses `gh` or `gt` interchangeably based on `git remote -v`, including fallback handling for common CLI quirks (like `gh pr edit` GraphQL errors).
 
 ---

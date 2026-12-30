@@ -71,8 +71,12 @@ system prompts and checklists for each specialist role.
 For **Iteration `N` (`1 <= N <= 5`)**, launch **all three core specialist
 subagents** (plus the optional `Spec Fidelity Reviewer` when an originating
 spec/issue exists) **in parallel in a single turn** using `invoke_subagent` (or
-`send_message` to reuse existing reviewer subagents with the updated diff/files
-from the previous iteration):
+`send_message` to reuse existing reviewer subagents per the Iteration delta rule below).
+
+- **Proportional scope gate:** For trivial single-line or docs-only diffs with no auth, concurrency, schema, public API, security/crypto/validation, CI/infra/config, secrets/sanitization, or agent instruction/guardrail changes, a single focused pass may replace full multi-subagent fan-out (still checking PII/secrets and fail-open behavior).
+- **Iteration delta rule (`N > 1`):** When reusing reviewer subagents via `send_message`, send **only the remediation delta, touched files, and verification result**—not the full initial diff. Reviewers may still inspect outside-delta callers if a fix changes a shared contract; send full scope when spawning a fresh reviewer.
+
+Specialist roles:
 
 1. **`Security & Access Control Reviewer`** (`Role: "Security & Auth Reviewer"`):
    - Audits authentication, session/token handling, authorization/RBAC, secrets management, cryptography, input validation, injection/XSS/SSRF/CSRF, and infrastructure/IAM/container configs.
@@ -85,7 +89,7 @@ from the previous iteration):
 
 > **Important**: After calling `invoke_subagent` or `send_message` for all reviewers, **end your turn immediately without polling**. The system will automatically wake you when the subagents return their findings.
 >
-> **Synchronization Barrier**: Reviewer subagents finish asynchronously. A message from *any* subagent wakes the orchestrator. You MUST verify that responses from **all invoked roles** (Security, Correctness, Architecture, plus Spec Fidelity if invoked) have arrived before progressing to Step 3 synthesis or Step 4 code remediation. If any subagents are still running, acknowledge receipt and yield your turn until the remaining responses arrive.
+> **Synchronization Barrier**: Reviewer subagents finish asynchronously. A message from *any* subagent wakes the orchestrator. You MUST verify that responses from **all invoked roles** (Security, Correctness, Architecture, plus Spec Fidelity if invoked—or the single focused pass when the proportional scope gate applies) have arrived before progressing to Step 3 synthesis or Step 4 code remediation. If any subagents are still running, acknowledge receipt and yield your turn until the remaining responses arrive.
 
 ---
 

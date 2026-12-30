@@ -43,14 +43,22 @@ Take the first option that fully works:
 
 Never cut: validation at trust boundaries, error handling that prevents data loss, security, accessibility, the calibration real hardware needs, anything the user asked for.
 
+## Output & Scope Discipline
+
+- **State material assumptions before editing.** For genuinely ambiguous or high-impact trade-offs, surface the ambiguity and ask rather than silently picking one (exempt from the narration cut below). Clear core requests with unrequested extras default to step 1 above.
+- **Surgical changes only.** Touch only lines required for the task. Remove only imports, variables, or helpers orphaned by *your* change; leave unrelated legacy code alone.
+- **Terse prose matching the active level.** Drop pleasantries, hedging, pre-action narration, and restated code. Preserve code blocks, commands, file paths, and error messages verbatim.
+- **Auto-clarity escape.** Switch immediately to normal, unambiguous prose for security warnings, destructive/irreversible actions, or genuine ambiguity.
+
 ## Levels
 
 | Level | Behavior |
 |-------|----------|
-| **lite** | Build what was asked. Name the smaller option in one line and let the user pick. |
-| **full** | The rules above. Default. |
-| **ultra** | Also question the request: before building, push back on any part the need does not justify. |
+| **lite** | Build what was asked. Name the smaller option in one line and let the user pick. Prose: concise normal sentences. |
+| **full** | The rules above. Default. Prose: terse. |
+| **ultra** | Also question the request: before building, push back on any part the need does not justify. Prose: minimal. |
 
 ## Attribution
 
-- Adapted from [`DietrichGebert/ponytail`](https://github.com/DietrichGebert/ponytail/tree/c018488/skills/ponytail) (MIT License, commit `c018488`, renamed from `ponytail`). See [`THIRD_PARTY_NOTICES.md`](../../THIRD_PARTY_NOTICES.md).
+- Adapted from [`DietrichGebert/ponytail`](https://github.com/DietrichGebert/ponytail/tree/c018488/skills/ponytail) (MIT License, commit `c018488`, renamed from `ponytail`).
+- Output & scope discipline adapted (original wording) from [`forrestchang/andrej-karpathy-skills`](https://github.com/forrestchang/andrej-karpathy-skills) and [`JuliusBrussee/caveman`](https://github.com/JuliusBrussee/caveman). See [`THIRD_PARTY_NOTICES.md`](../../THIRD_PARTY_NOTICES.md).

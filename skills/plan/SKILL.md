@@ -72,7 +72,9 @@ single-session build where tickets aren't needed).
 ## Phase 3: Tickets (Tracer-Bullet Vertical Slices)
 
 Break the approved spec into **tracer-bullet tickets** sized for one fresh
-context window each, declaring explicit **blocking edges**.
+context window each, declaring explicit **blocking edges**. Link each ticket to
+the spec and relevant seams rather than duplicating prose; split a ticket if
+executing it requires reading unrelated subsystems.
 
 1. **Slice vertically**: each ticket cuts a narrow, complete path through every
    layer (schema, API, UI, tests) and is demoable/verifiable on its own.

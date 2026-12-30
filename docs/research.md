@@ -9,11 +9,12 @@
 
 `research` delegates deep, source-backed investigation to a **fresh-context background agent** so you can keep working while it reads.
 
-The background agent follows three rules:
+The background agent follows four rules:
 
 1. **Primary sources only:** Investigates against official documentation, actual source code, formal specifications, and first-party APIs—never secondary blog posts or hearsay. Every claim is traced back to the source that owns it.
 2. **Cited Markdown output:** Writes all findings into a single structured Markdown file with explicit source citations for every claim.
 3. **Follows repository conventions:** Saves the report wherever the repo already stores research notes (or picks a sensible location and explicitly tells you where).
+4. **Keeps parent context lean:** Returns only a concise cited summary and saved file path to the parent agent.
 
 ---
 

@@ -72,7 +72,7 @@ ai-skills/
 | [`prototype`](./skills/prototype/SKILL.md) | Build a throwaway prototype (logic HTML file or toggleable UI variants) to answer a design question | [Guide](./docs/prototype.md) |
 | [`setup-wizard`](./skills/setup-wizard/SKILL.md) | Generate an interactive bash wizard for steps only a human can perform (credentials, dashboards, cutovers) | [Guide](./docs/setup-wizard.md) |
 | [`handoff`](./skills/handoff/SKILL.md) | Compact the current conversation into a portable handoff document for another agent or directory | [Guide](./docs/handoff.md) |
-| [`writing-for-agents`](./skills/writing-for-agents/SKILL.md) | Guidance for writing skills, refactoring `AGENTS.md`/`CLAUDE.md` with `<important if>` blocks, behavioral skill verification, and pointer-linked agent documentation | [Guide](./docs/writing-for-agents.md) |
+| [`writing-for-agents`](./skills/writing-for-agents/SKILL.md) | Guidance for writing skills, refactoring `AGENTS.md`/`CLAUDE.md` with `<important if>` blocks, behavioral skill verification, token-efficiency triage (`references/token-efficiency.md`), and pointer-linked agent documentation | [Guide](./docs/writing-for-agents.md) |
 
 ### Curated Upstream Skills (from [`DietrichGebert/ponytail`](https://github.com/DietrichGebert/ponytail) @ `c018488`, MIT)
 
@@ -80,7 +80,7 @@ ai-skills/
 
 | Skill Name | Description | Docs |
 |---|---|---|
-| [`minimal-mode`](./skills/minimal-mode/SKILL.md) | Lazy senior dev mode (`lite`/`full`/`ultra`): smallest complete change that solves the task without cutting validation, security, or tests *(renamed from `ponytail`)* | [Guide](./docs/minimal-mode.md) |
+| [`minimal-mode`](./skills/minimal-mode/SKILL.md) | Lazy senior dev mode (`lite`/`full`/`ultra`): smallest complete change, surgical edits, and terse output with auto-clarity without cutting validation, security, or tests *(renamed from `ponytail`)* | [Guide](./docs/minimal-mode.md) |
 | [`repo-audit`](./skills/repo-audit/SKILL.md) | One-shot repo auditing (no source code changes) across 4 modes: standard quality & bloat audit (`ponytail-audit`, Markdown report), `shortcut:` debt ledger (`ponytail-debt`, Markdown report), visual HTML architecture deepening report (`improve-codebase-architecture`), and focused security audit (`references/security-audit.md`) | [Guide](./docs/repo-audit.md) |
 
 > *Tip: Keep this catalog updated as you migrate, vendor, or create new skills.*

@@ -1,14 +1,14 @@
 # `writing-for-agents`
 
 > **Skill definition:** [`skills/writing-for-agents/SKILL.md`](../skills/writing-for-agents/SKILL.md)  
-> **Supporting files:** [`SKILL-MECHANICS.md`](../skills/writing-for-agents/SKILL-MECHANICS.md), [`references/refactoring-instructions.md`](../skills/writing-for-agents/references/refactoring-instructions.md)  
-> **Origin:** Curated from [`mattpocock/skills`](https://github.com/mattpocock/skills) (MIT, `558baad`), with refactoring & behavioral verification guides adapted from [`humanlayer/skills`](https://github.com/humanlayer/skills) (`improve-claude-md`) and [`obra/superpowers`](https://github.com/obra/superpowers) (`writing-skills`)
+> **Supporting files:** [`SKILL-MECHANICS.md`](../skills/writing-for-agents/SKILL-MECHANICS.md), [`references/refactoring-instructions.md`](../skills/writing-for-agents/references/refactoring-instructions.md), [`references/token-efficiency.md`](../skills/writing-for-agents/references/token-efficiency.md)  
+> **Origin:** Curated from [`mattpocock/skills`](https://github.com/mattpocock/skills) (MIT, `558baad`), with refactoring & behavioral verification guides adapted from [`humanlayer/skills`](https://github.com/humanlayer/skills) (`improve-claude-md`) and [`obra/superpowers`](https://github.com/obra/superpowers) (`writing-skills`), and token-efficiency concepts from [`bm629/agent-skills`](https://github.com/bm629/agent-skills) (`token-optimization`, concepts only)
 
 ---
 
 ## What does it do?
 
-`writing-for-agents` is a concise craft reference for writing **any document an AI agent consumes**—a `SKILL.md`, an `AGENTS.md` / `CLAUDE.md`, or a reference doc reached via a pointer. (When writing a skill specifically, it points to `SKILL-MECHANICS.md` for frontmatter, invocation choices, and router skills.)
+`writing-for-agents` is a concise craft reference for writing **any document an AI agent consumes**—a `SKILL.md`, an `AGENTS.md` / `CLAUDE.md`, or a reference doc reached via a pointer. It points to `SKILL-MECHANICS.md` for skill frontmatter/invocation mechanics, `references/refactoring-instructions.md` for refactoring root instruction files and behavioral verification, and `references/token-efficiency.md` for tokens-per-task triage, prompt-cache stability, and tool-output discipline.
 
 It organizes agent-writing around seven high-leverage principles:
 

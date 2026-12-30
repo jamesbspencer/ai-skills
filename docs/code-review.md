@@ -2,7 +2,7 @@
 
 > **Skill definition:** [`skills/code-review/SKILL.md`](../skills/code-review/SKILL.md)  
 > **Supporting files:** [`references/reviewer_personas.md`](../skills/code-review/references/reviewer_personas.md), [`scripts/collect_review_scope.sh`](../skills/code-review/scripts/collect_review_scope.sh)  
-> **Origin:** Custom skill incorporating adaptations from [`mattpocock/skills`](https://github.com/mattpocock/skills) (MIT, `558baad`), [`DietrichGebert/ponytail`](https://github.com/DietrichGebert/ponytail) (MIT, `c018488`, `v5.4.0`), and [`trailofbits/skills`](https://github.com/trailofbits/skills) (`differential-review`, `insecure-defaults`)
+> **Origin:** Custom skill incorporating adaptations from [`mattpocock/skills`](https://github.com/mattpocock/skills) (MIT, `558baad`), [`DietrichGebert/ponytail`](https://github.com/DietrichGebert/ponytail) (MIT, `c018488`, `v5.4.0`), [`trailofbits/skills`](https://github.com/trailofbits/skills) (`differential-review`, `insecure-defaults`), and methodology concepts from [`JuliusBrussee/caveman`](https://github.com/JuliusBrussee/caveman) and [`bm629/agent-skills`](https://github.com/bm629/agent-skills)
 
 ---
 
@@ -16,6 +16,7 @@
    - **Correctness & Concurrency Reviewer:** Business logic, edge cases, race conditions, resource/memory/stream leaks, error propagation, state consistency, and backwards compatibility.
    - **Architecture & Performance Reviewer:** Complexity, memory bounds, API/UI contracts, database/cloud efficiency, repo standards + Fowler code smell baseline, **lean/anti-bloat checks** (`delete`, `reuse`, `stdlib/native`, `yagni`, `merge`, `split`, respecting deliberate `shortcut:` comments), documentation accuracy, and missing tests.
    - **Spec Fidelity Reviewer *(optional)*:** Compares the diff against an originating spec/issue to flag missing/partial requirements, unintended scope creep, or inaccurate implementations.
+   - *Token-aware execution:* For trivial single-line or docs-only diffs with no auth, concurrency, schema, public API, security/crypto/validation, CI/infra/config, secrets/sanitization, or agent instruction/guardrail changes, a single focused pass may replace full fan-out (still checking PII/secrets and fail-open behavior). On follow-up iterations (`N > 1`), reused reviewers receive **only the remediation delta, touched files, and verification result** (inspecting outside-delta callers if a shared contract changes; full scope if spawning a fresh reviewer).
 3. **Verify & Deduplicate:** The orchestrator waits for all reviewers (synchronization barrier), verifies every finding directly against the source code, discards false positives, merges duplicates, and classifies findings as `CRITICAL`, `HIGH`, `MEDIUM`, `DOC`, or `LOW`/`NIT`.
 4. **Auto-Remediate & Re-verify:** Automatically fixes **all** `CRITICAL`, `HIGH`, `MEDIUM`, and **`DOC`** findings, updates/adds tests, runs the test suite, and re-runs the reviewers until zero `CRITICAL`, `HIGH`, `MEDIUM`, or `DOC` issues remain (max 5 iterations).
 5. **Final Report:** Outputs a consolidated report summarizing scope, convergence history table, subagent takeaways, remediated findings with line links, remaining low-priority notes, and exact test results.
@@ -54,5 +55,5 @@ Use `code-review` when:
    - `MEDIUM` (Correctness): Webhook retry loop lacks a bounded backoff and can leak HTTP response bodies.
    - `DOC` (Architecture): `README.md` still documents the legacy API key flow without mentioning the new callback URL.
 5. The orchestrator verifies each finding in the files, patches the code, adds unit tests for invalid `state` and response-body closing, updates `README.md`, and runs the test suite.
-6. **Iteration 2** re-runs the reviewers on the updated diff. Zero `CRITICAL`, `HIGH`, `MEDIUM`, or `DOC` issues remain.
+6. **Iteration 2** re-runs the reviewers with the remediation delta and verification result. Zero `CRITICAL`, `HIGH`, `MEDIUM`, or `DOC` issues remain.
 7. You receive the final convergence report with verdict `APPROVE`, exact test commands run, and full traceability of every fix.
