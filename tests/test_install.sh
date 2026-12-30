@@ -175,6 +175,62 @@ exit_code=$?
 set -e
 assert_eq 1 "$exit_code" "Rejects empty --workspace="
 
+# 14. Test broken symlink replacement without --force (symlink, copy, and loop)
+TMP_BROKEN=$(mktemp -d)
+TEMP_DIRS+=("$TMP_BROKEN")
+ln -s "/nonexistent/path/to/code-review" "${TMP_BROKEN}/code-review"
+output=$("$INSTALL_SCRIPT" --target "$TMP_BROKEN" --dry-run code-review | sed -E "s/${ESC}\[[0-9;]*m//g")
+assert_match "\[DRY-RUN\] Would replace broken symlink" "$output" "--dry-run reports broken symlink replacement"
+assert_eq "/nonexistent/path/to/code-review" "$(readlink "${TMP_BROKEN}/code-review")" "--dry-run leaves broken symlink intact"
+output=$("$INSTALL_SCRIPT" --target "$TMP_BROKEN" code-review | sed -E "s/${ESC}\[[0-9;]*m//g")
+assert_match "Replacing broken symlink" "$output" "Replaces broken symlink without --force"
+assert_eq "${REPO_ROOT}/skills/code-review" "$(readlink "${TMP_BROKEN}/code-review")" "Broken symlink now points to repo skill"
+assert_eq false "$(echo "$output" | grep -q "Broken Links Pruned:" && echo true || echo false)" "Omits Broken Links Pruned when none pruned"
+
+# 14b. Test --copy replaces a broken symlink without --force
+ln -sf "/nonexistent/path/to/cpr" "${TMP_BROKEN}/cpr"
+"$INSTALL_SCRIPT" --target "$TMP_BROKEN" --copy cpr >/dev/null
+assert_eq false "$([[ -L "${TMP_BROKEN}/cpr" ]] && echo true || echo false)" "--copy replaces broken symlink with directory"
+assert_eq true "$([[ -f "${TMP_BROKEN}/cpr/SKILL.md" ]] && echo true || echo false)" "--copy populates SKILL.md after replacing broken symlink"
+
+# 14c. Test self-referencing symlink loop (ELOOP)
+ln -s "${TMP_BROKEN}/plan" "${TMP_BROKEN}/plan"
+"$INSTALL_SCRIPT" --target "$TMP_BROKEN" plan >/dev/null
+assert_eq "${REPO_ROOT}/skills/plan" "$(readlink "${TMP_BROKEN}/plan")" "Replaces self-referencing symlink loop"
+
+# 15. Test dangling symlink pruning scoped to this repository's skills/
+TMP_PRUNE=$(mktemp -d)
+TEMP_DIRS+=("$TMP_PRUNE")
+ln -s "${REPO_ROOT}/skills/removed-skill" "${TMP_PRUNE}/removed-skill"
+ln -s "${REPO_ROOT}/skills/../../other-repo/missing-skill" "${TMP_PRUNE}/traversal-skill"
+ln -s "${REPO_ROOT}/skills-other/foo" "${TMP_PRUNE}/prefix-collision-skill"
+ln -s "/other/repo/skills/unrelated-skill" "${TMP_PRUNE}/unrelated-skill"
+output=$("$INSTALL_SCRIPT" --target "$TMP_PRUNE" --dry-run code-review | sed -E "s/${ESC}\[[0-9;]*m//g")
+assert_match "Would remove broken symlink: removed-skill" "$output" "--dry-run reports dangling repo symlink removal"
+assert_match "Would Prune:[[:space:]]+1" "$output" "--dry-run reports Would Prune count"
+assert_eq true "$([[ -L "${TMP_PRUNE}/removed-skill" ]] && echo true || echo false)" "--dry-run leaves dangling repo symlink intact"
+output=$("$INSTALL_SCRIPT" --target "$TMP_PRUNE" code-review | sed -E "s/${ESC}\[[0-9;]*m//g")
+assert_match "Removed broken symlink" "$output" "Prunes dangling repo symlink"
+assert_match "Broken Links Pruned:[[:space:]]+1" "$output" "Summary reports Broken Links Pruned count"
+assert_eq false "$([[ -L "${TMP_PRUNE}/removed-skill" ]] && echo true || echo false)" "Dangling repo symlink is removed"
+assert_eq true "$([[ -L "${TMP_PRUNE}/traversal-skill" ]] && echo true || echo false)" "Traversal dangling symlink escaping skills/ is preserved"
+assert_eq true "$([[ -L "${TMP_PRUNE}/prefix-collision-skill" ]] && echo true || echo false)" "Prefix-collision dangling symlink is preserved"
+assert_eq true "$([[ -L "${TMP_PRUNE}/unrelated-skill" ]] && echo true || echo false)" "Unrelated broken symlink is preserved"
+
+# 16. Test non-existent target with --dry-run and target dir containing spaces
+TMP_MISSING="${TMP_PRUNE}/does-not-exist"
+output=$("$INSTALL_SCRIPT" --target "$TMP_MISSING" --dry-run code-review)
+assert_eq false "$([[ -e "$TMP_MISSING" ]] && echo true || echo false)" "--dry-run does not create non-existent target dir"
+
+TMP_SPACE=$(mktemp -d)
+TEMP_DIRS+=("$TMP_SPACE")
+SPACE_TARGET="${TMP_SPACE}/dir with spaces"
+mkdir -p "$SPACE_TARGET"
+ln -s "${REPO_ROOT}/skills/removed-skill" "${SPACE_TARGET}/removed-skill"
+"$INSTALL_SCRIPT" --target "$SPACE_TARGET" code-review >/dev/null
+assert_eq false "$([[ -L "${SPACE_TARGET}/removed-skill" ]] && echo true || echo false)" "Prunes dangling repo symlink in path with spaces"
+assert_eq "${REPO_ROOT}/skills/code-review" "$(readlink "${SPACE_TARGET}/code-review")" "Installs symlink in path with spaces"
+
 echo ""
 echo "test_install.sh finished: $((TOTAL_TESTS - FAILED_TESTS))/${TOTAL_TESTS} passed."
 

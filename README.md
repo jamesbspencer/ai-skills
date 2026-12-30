@@ -24,7 +24,7 @@ ai-skills/
 ├── README.md                 # Repository documentation & catalog
 ├── THIRD_PARTY_NOTICES.md    # Attribution & MIT license for vendored/adapted skills
 ├── docs/                     # Detailed human-readable guides for each skill
-├── install.sh                # Installer script (symlink/copy, backups)
+├── install.sh                # Installer script (symlink/copy, backups, broken-link cleanup)
 ├── skills/                   # Skill definitions
 │   ├── <skill-name>/
 │   │   ├── SKILL.md          # Primary entrypoint (frontmatter + procedure)
@@ -176,6 +176,8 @@ Use the bundled [`install.sh`](./install.sh) script to quickly symlink or copy s
 # List all available skills in this repository
 ./install.sh --list
 ```
+
+> **Broken-link cleanup:** Broken symlinks at destination for requested skills are replaced automatically (without `--force`). Dangling symlinks in the target directory that point directly into this repository's `skills/` directory are automatically pruned (even when installing specific skill names); unrelated broken symlinks are preserved. Use `--dry-run` to preview both actions.
 
 ---
 

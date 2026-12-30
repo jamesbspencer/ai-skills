@@ -37,6 +37,8 @@ ${BOLD}DESCRIPTION:${NC}
   directory (e.g. ~/.gemini/config/skills or ~/.agents/skills).
 
   If no specific skill names are given, all available skills are installed.
+  Broken symlinks at destination are replaced automatically, and dangling
+  symlinks pointing into this repository's skills/ directory are pruned.
 
 ${BOLD}OPTIONS:${NC}
   -g, --gemini            Install to ~/.gemini/config/skills (Default)
@@ -212,6 +214,7 @@ fi
 
 SUCCESS_COUNT=0
 SKIP_COUNT=0
+PRUNED_COUNT=0
 ERROR_COUNT=0
 
 for skill in "${SELECTED_SKILLS[@]}"; do
@@ -235,14 +238,21 @@ for skill in "${SELECTED_SKILLS[@]}"; do
   BACKUP=""
   NEED_REPLACE=false
   if [[ -L "$DEST" ]]; then
-    CURRENT_LINK="$(readlink "$DEST" || true)"
+    CURRENT_LINK="$(readlink -- "$DEST" || true)"
     if [[ "$INSTALL_MODE" == "symlink" && "$CURRENT_LINK" == "$SRC" && "$FORCE" == false ]]; then
       echo -e "⏩ ${CYAN}${skill}${NC}: Already linked to repository (Up-to-date)"
       ((++SKIP_COUNT))
       continue
     fi
 
-    if [[ "$FORCE" == true ]]; then
+    if [[ ! -e "$DEST" ]]; then
+      NEED_REPLACE=true
+      if [[ "$DRY_RUN" == true ]]; then
+        printf "🔧 ${YELLOW}%s${NC}: [DRY-RUN] Would replace broken symlink (currently pointing to %s)\n" "$skill" "$CURRENT_LINK"
+      else
+        printf "🔧 ${YELLOW}%s${NC}: Replacing broken symlink (was pointing to %s)\n" "$skill" "$CURRENT_LINK"
+      fi
+    elif [[ "$FORCE" == true ]]; then
       NEED_REPLACE=true
       if [[ "$CURRENT_LINK" == "$SRC" && "$INSTALL_MODE" == "copy" ]]; then
         echo -e "🔄 ${YELLOW}${skill}${NC}: Replacing existing symlink with copy..."
@@ -344,10 +354,39 @@ for skill in "${SELECTED_SKILLS[@]}"; do
   fi
 done
 
+# Remove dangling symlinks in target directory that point into this repository's skills/
+if [[ -d "$TARGET_DIR" ]]; then
+  for entry in "${TARGET_DIR}"/*; do
+    [[ -L "$entry" && ! -e "$entry" ]] || continue
+    link_target="$(readlink -- "$entry" || true)"
+    rel_target="${link_target#"${SKILLS_DIR}/"}"
+    if [[ "$link_target" == "${SKILLS_DIR}/"* && "$rel_target" =~ ^[a-zA-Z0-9_-]+/?$ ]]; then
+      entry_name="$(basename -- "$entry")"
+      if [[ "$DRY_RUN" == true ]]; then
+        printf "🧹 [DRY-RUN] Would remove broken symlink: %s -> %s\n" "$entry_name" "$link_target"
+        ((++PRUNED_COUNT))
+      elif rm -f -- "$entry"; then
+        printf "🧹 ${YELLOW}%s${NC}: Removed broken symlink (was pointing to %s)\n" "$entry_name" "$link_target"
+        ((++PRUNED_COUNT))
+      else
+        printf "❌ ${RED}%s${NC}: Failed to remove broken symlink (was pointing to %s)\n" "$entry_name" "$link_target" >&2
+        ((++ERROR_COUNT))
+      fi
+    fi
+  done
+fi
+
 echo ""
 echo -e "${BOLD}=== Summary ===${NC}"
 echo -e "Installed / Updated: ${GREEN}${SUCCESS_COUNT}${NC}"
 echo -e "Skipped:             ${CYAN}${SKIP_COUNT}${NC}"
+if [[ $PRUNED_COUNT -gt 0 ]]; then
+  if [[ "$DRY_RUN" == true ]]; then
+    echo -e "Would Prune:         ${YELLOW}${PRUNED_COUNT}${NC}"
+  else
+    echo -e "Broken Links Pruned: ${YELLOW}${PRUNED_COUNT}${NC}"
+  fi
+fi
 if [[ $ERROR_COUNT -gt 0 ]]; then
   echo -e "Errors:              ${RED}${ERROR_COUNT}${NC}"
   exit 1
