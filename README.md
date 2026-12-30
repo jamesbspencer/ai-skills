@@ -39,7 +39,7 @@ ai-skills/
 | Skill Name | Description | Status |
 |---|---|---|
 | [`gitea`](./skills/gitea/SKILL.md) | Manage Gitea repositories, issues, PRs, and releases via `tea` CLI | Active |
-| [`commit-and-push`](./skills/commit-and-push/SKILL.md) | Pre-commit auditing, documentation synchronization, structured commit message generation, and remote push workflow | Active |
+| [`cpr`](./skills/cpr/SKILL.md) | Commit, push, and PR workflow: pre-commit PII auditing, documentation sync, conventional commits, push, and PR creation/update | Active |
 | [`code-review`](./skills/code-review/SKILL.md) | Iterative parallel multi-agent code review with automated remediation of security, reliability, architecture, and documentation issues | Active |
 | [`openwebui-knowledge`](./skills/openwebui-knowledge/SKILL.md) | Open WebUI Knowledge Base (RAG) integration to query, search, create, and ingest documents and knowledge collections | Active |
 

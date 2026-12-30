@@ -1,21 +1,21 @@
 ---
-name: commit-and-push
+name: cpr
 description: >-
-  Pre-commit auditing, documentation synchronization, structured commit message generation,
-  and remote push workflow. Use this skill whenever committing and pushing code changes,
-  performing PII and credential leak audits on uncommitted changes, ensuring documentation
-  is up to date, or safely publishing git commits.
-version: 1.1.0
+  Commit, push, and PR workflow: pre-commit PII/secrets auditing, documentation
+  synchronization, structured conventional commit generation, remote push, and
+  GitHub Pull Request creation or update. Use whenever committing, pushing, or
+  opening/updating a PR for code or documentation changes.
+version: 2.0.0
 author: Antigravity
 license: MIT
 platforms: [linux, macos]
 metadata:
-  tags: [git, pre-commit, pii-audit, secrets, conventional-commits, workflow]
+  tags: [git, cpr, pr, pull-request, pre-commit, pii-audit, secrets, conventional-commits, workflow]
 ---
 
-# Commit and Push Workflow
+# CPR: Commit, Push, and PR Workflow
 
-This skill defines the standardized end-to-end procedure for reviewing, sanitizing, documenting, committing, and pushing code changes in a repository.
+This skill defines the standardized end-to-end procedure for reviewing, sanitizing, documenting, committing, pushing, and opening or updating a Pull Request in a repository.
 
 ---
 
@@ -32,6 +32,10 @@ graph TD
     F --> G["Update docs/ & Guides if needed"]
     G --> H["4. Stage & Generate Commit Message"]
     H --> I["5. Push to Remote & Verify"]
+    I --> J{"Feature Branch?"}
+    J -- "Yes" --> K["6. Create / Update Pull Request"]
+    J -- "No (main)" --> L["Done"]
+    K --> L
 ```
 
 ---
@@ -50,10 +54,10 @@ git status -u
 Execute the bundled detection script from either the skill directory or your global installation:
 ```bash
 # From repository or skill folder:
-./skills/commit-and-push/scripts/check-pii.sh
+./skills/cpr/scripts/check-pii.sh
 
 # Or from global installation:
-~/.gemini/config/skills/commit-and-push/scripts/check-pii.sh
+~/.gemini/config/skills/cpr/scripts/check-pii.sh
 ```
 
 ### 3. Manual Inspection Checklist
@@ -193,3 +197,43 @@ git push -u origin <branch-name>
   git status
   ```
 - Output a clear summary of the committed and pushed changes to the user.
+
+---
+
+## 🔀 Phase 6: Create or Update Pull Request (PR)
+
+When pushing from a non-default branch (e.g., `feature/<slug>`):
+
+### 1. Check for an Existing Open PR
+```bash
+gh pr view --json number,title,state,url 2>/dev/null || true
+```
+
+### 2. Create a New PR (if none is open)
+```bash
+gh pr create --base main --head "$(git branch --show-current)" \
+  --title "<type>(<scope>): <concise summary>" \
+  --body "$(cat <<'EOF'
+## Summary
+- <key change 1>
+- <key change 2>
+
+## Verification
+- <tests, lint, build, or link checks run>
+EOF
+)"
+```
+
+### 3. Update an Existing Open PR (if already open)
+If an open PR already exists for the branch and new commits expanded its scope, update the title and body:
+```bash
+gh pr edit <number> --title "<updated title>" --body "<updated body>"
+```
+> **Note:** If `gh pr edit` fails with a GraphQL `Projects (classic)` deprecation error, fall back to the REST API:
+> `gh api -X PATCH repos/<owner>/<repo>/pulls/<number> -f title="..." -f body="..."`
+
+### 4. Skip When Pushing Directly to Default Branch
+If committing directly to `main`/`master` (where branch protection is not enabled and no feature branch was requested), skip Phase 6 and report the commit SHA and status.
+
+### 5. Final Output
+Include the commit SHA, pushed branch, PII audit result, and clickable PR URL in the final response.
