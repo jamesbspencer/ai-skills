@@ -82,8 +82,22 @@ Focus on scalability, efficiency, documentation accuracy, maintainability, and v
    - Broken UI state transitions, missing error states, or dead code paths.
 3. Documentation & Configuration Accuracy:
    - Stale or inaccurate READMEs, docstrings, code comments, environment variable documentation, CLI flags, API routes, or architecture diagrams that do not match the implementation.
-4. Modularity & Maintainability:
+4. Modularity, Standards & Maintainability:
    - Tight coupling, leaky abstractions, or configuration drift across environments.
+   - Violations of documented repo standards (`CODING_STANDARDS.md`, `CONTRIBUTING.md`, `AGENTS.md`, `CLAUDE.md`) — cite the exact file and rule.
+   - **Fowler code smell baseline** (always labelled as judgement calls; a documented repo standard always overrides the baseline; skip anything tooling enforces):
+     - *Mysterious Name* → rename it; if no honest name comes, the design's murky.
+     - *Duplicated Code* → extract the shared shape and call it from both sites.
+     - *Feature Envy* → move the method onto the data it reaches into most.
+     - *Data Clumps* → bundle repeated parameter/field groups into one type.
+     - *Primitive Obsession* → wrap domain concepts in a small dedicated type.
+     - *Repeated Switches* → replace with polymorphism or a shared map.
+     - *Shotgun Surgery* → gather code that changes together into one module.
+     - *Divergent Change* → split modules edited for multiple unrelated reasons.
+     - *Speculative Generality* → delete unused hooks, params, or abstractions.
+     - *Message Chains* → hide long `a.b().c().d()` walks behind one method.
+     - *Middle Man* → drop wrappers that only delegate onward.
+     - *Refused Bequest* → replace ignored inheritance with composition.
 5. Test Coverage Gaps:
    - Critical execution paths, negative/error paths, concurrency scenarios, or regressions not covered by automated tests.
 
@@ -92,4 +106,25 @@ Return a structured list of findings. For each finding, provide:
 - Exact file path and line numbers
 - Explanation of the architectural, performance, documentation, or testing gap
 - Concrete recommendation, documentation update, or test case to add
+```
+
+---
+
+## 4. Spec Fidelity Reviewer (Optional — When an Originating Spec/Issue Exists)
+
+**Role**: `Spec Fidelity Reviewer`
+
+### Prompt Template
+```text
+Perform a read-only spec-fidelity review of the target scope: <SCOPE> against the originating spec/issue: <SPEC>.
+
+Report separately from coding standards or style:
+1. Missing or partial requirements asked for by the spec.
+2. Behavior in the diff that was not asked for (scope creep).
+3. Requirements that appear implemented but look wrong or divergent from the spec.
+
+Quote the exact spec line for each finding, along with:
+- Severity: CRITICAL | HIGH | MEDIUM | DOC | LOW
+- Exact file path and line numbers
+- Recommended fix to restore alignment with the spec
 ```

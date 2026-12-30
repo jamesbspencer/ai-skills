@@ -27,7 +27,8 @@ Run before committing changes:
 ## Context Pointers
 
 - **Catalog & installation flags**: [README.md](./README.md) — read when adding/renaming skills or changing deployment docs.
-- **Commit, push, and PR workflow**: [skills/cpr/SKILL.md](./skills/cpr/SKILL.md) — follow when committing, pushing, or opening/updating a PR.
-- **Multi-agent code review**: [skills/code-review/SKILL.md](./skills/code-review/SKILL.md) — follow when reviewing or auditing changes.
+- **Commit, push, and PR workflow**: [skills/cpr/SKILL.md](./skills/cpr/SKILL.md) — follow when committing, pushing, or opening/updating a PR (supports `gh` and `gt`).
+- **Multi-agent code review**: [skills/code-review/SKILL.md](./skills/code-review/SKILL.md) — follow when reviewing or auditing changes (includes Standards/Fowler smells and optional Spec Fidelity).
 - **Gitea operations (`gt`)**: [skills/gitea/SKILL.md](./skills/gitea/SKILL.md) — follow when managing Gitea repos, issues, PRs, releases, or Actions.
 - **Open WebUI Knowledge Base (RAG)**: [skills/openwebui-knowledge/SKILL.md](./skills/openwebui-knowledge/SKILL.md) — follow when querying or ingesting documents in Open WebUI.
+- **Upstream vendored skills**: Curated subset from [`mattpocock/skills`](https://github.com/mattpocock/skills) (MIT, pinned at `558baad`). See [README.md](./README.md) and [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) for the full list and license.

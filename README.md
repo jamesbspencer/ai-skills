@@ -22,6 +22,7 @@ Skills follow a standardized directory layout for maximum compatibility:
 ai-skills/
 ├── AGENTS.md                 # Repository guidance for AI coding agents
 ├── README.md                 # Repository documentation & catalog
+├── THIRD_PARTY_NOTICES.md    # Attribution & MIT license for vendored/adapted skills
 ├── install.sh                # Installer script (symlink/copy, backups)
 ├── skills/                   # Skill definitions
 │   ├── <skill-name>/
@@ -37,14 +38,47 @@ ai-skills/
 
 ## 📑 Skill Catalog
 
+### Custom & Enhanced Skills
+
 | Skill Name | Description | Status |
 |---|---|---|
 | [`gitea`](./skills/gitea/SKILL.md) | Manage Gitea repositories, issues, PRs, releases, and Actions via `gt` CLI (`gitea-cli`) | Active |
-| [`cpr`](./skills/cpr/SKILL.md) | Commit, push, and PR workflow: pre-commit PII auditing, documentation sync, conventional commits, push, and PR creation/update | Active |
-| [`code-review`](./skills/code-review/SKILL.md) | Iterative parallel multi-agent code review with automated remediation of security, reliability, architecture, and documentation issues | Active |
+| [`cpr`](./skills/cpr/SKILL.md) | Commit, push, and PR workflow: pre-commit PII auditing, documentation sync, conventional commits, push, and GitHub (`gh`) / Gitea (`gt`) PR creation/update with visual Summary, Evidence, and Merge Danger template | Active |
+| [`code-review`](./skills/code-review/SKILL.md) | Iterative parallel multi-agent code review (Security, Correctness, Architecture/Standards/Fowler smells, Docs, Tests, optional Spec Fidelity) with automated remediation loop | Active |
+| [`plan`](./skills/plan/SKILL.md) | End-to-end planning workflow combining align (`grilling` + `domain-modeling`), spec synthesis with confirmed test seams, and tracer-bullet tickets with blocking edges (local, GitHub `gh`, or Gitea `gt`) | Active |
 | [`openwebui-knowledge`](./skills/openwebui-knowledge/SKILL.md) | Open WebUI Knowledge Base (RAG) integration to query, search, create, and ingest documents and knowledge collections | Active |
 
-> *Tip: Keep this catalog updated as you migrate or create new skills.*
+### Curated Upstream Skills (from [`mattpocock/skills`](https://github.com/mattpocock/skills) @ `558baad`, MIT)
+
+> **Note:** Upstream `code-review`, `pr`, and `grill-with-docs` / `grill-me` / `to-spec` / `to-tickets` are merged into [`code-review`](./skills/code-review/SKILL.md), [`cpr`](./skills/cpr/SKILL.md), and [`plan`](./skills/plan/SKILL.md) above rather than duplicated. See [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md) for exact upstream paths and the full MIT license text.
+
+#### Core Engineering Loop
+
+| Skill Name | Description |
+|---|---|
+| [`test-driven-dev`](./skills/test-driven-dev/SKILL.md) | Test-driven development with a red-green-refactor loop, building features or fixes one vertical slice at a time |
+| [`diagnosing-bugs`](./skills/diagnosing-bugs/SKILL.md) | Disciplined diagnosis loop for hard bugs and regressions: red feedback loop → minimise → hypothesise → instrument → fix → regression test |
+| [`codebase-design`](./skills/codebase-design/SKILL.md) | Deep-module design vocabulary (module, interface, depth, seam, adapter, leverage, locality) |
+| [`domain-modeling`](./skills/domain-modeling/SKILL.md) | Sharpen project terminology, stress-test edge cases, and maintain `GLOSSARY.md` and ADRs inline |
+
+#### Alignment & Planning
+
+| Skill Name | Description |
+|---|---|
+| [`grilling`](./skills/grilling/SKILL.md) | Reusable interview primitive that resolves every branch of a design tree before building |
+
+#### Standalone Utilities
+
+| Skill Name | Description |
+|---|---|
+| [`research`](./skills/research/SKILL.md) | Delegate primary-source research to a background agent and save cited findings in Markdown |
+| [`prototype`](./skills/prototype/SKILL.md) | Build a throwaway prototype (logic HTML file or toggleable UI variants) to answer a design question |
+| [`setup-wizard`](./skills/setup-wizard/SKILL.md) | Generate an interactive bash wizard for steps only a human can perform (credentials, dashboards, cutovers) |
+| [`handoff`](./skills/handoff/SKILL.md) | Compact the current conversation into a portable handoff document for another agent or directory |
+| [`writing-for-agents`](./skills/writing-for-agents/SKILL.md) | Guidance for writing skills, `AGENTS.md`/`CLAUDE.md`, and pointer-linked agent documentation |
+| [`architecture-review`](./skills/architecture-review/SKILL.md) | Survey a codebase for deepening opportunities and present candidates as a visual HTML report |
+
+> *Tip: Keep this catalog updated as you migrate, vendor, or create new skills.*
 
 ---
 
@@ -155,6 +189,7 @@ Use the bundled [`install.sh`](./install.sh) script to quickly symlink or copy s
 
 ---
 
-## 📄 License
+## 📄 License & Attribution
 
-Internal / Personal Use (unless specified otherwise per skill).
+- Custom skills in this repository: Internal / Personal Use (unless specified otherwise in the skill's frontmatter).
+- Vendored and adapted skills from [`mattpocock/skills`](https://github.com/mattpocock/skills) (pinned at `558baad`): MIT License. Full mapping and copyright notice in [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md).

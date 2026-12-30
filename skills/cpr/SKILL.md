@@ -3,9 +3,9 @@ name: cpr
 description: >-
   Commit, push, and PR workflow: pre-commit PII/secrets auditing, documentation
   synchronization, structured conventional commit generation, remote push, and
-  GitHub Pull Request creation or update. Use whenever committing, pushing, or
-  opening/updating a PR for code or documentation changes.
-version: 2.0.0
+  GitHub (`gh`) or Gitea (`gt`) Pull Request creation or update. Use whenever
+  committing, pushing, or opening/updating a PR for code or documentation changes.
+version: 2.1.0
 author: Antigravity
 license: MIT
 platforms: [linux, macos]
@@ -202,38 +202,72 @@ git push -u origin <branch-name>
 
 ## 🔀 Phase 6: Create or Update Pull Request (PR)
 
-When pushing from a non-default branch (e.g., `feature/<slug>`):
+When pushing from a non-default branch (e.g., `feature/<slug>`), detect the host from `git remote -v` (preferring `upstream` over `origin` when both exist) and use `gh` for GitHub or `gt` (`gitea-cli` v2.x; see [`skills/gitea/SKILL.md`](../gitea/SKILL.md)) for Gitea.
 
-### 1. Check for an Existing Open PR
-```bash
-gh pr view --json number,title,state,url 2>/dev/null || true
-```
+### PR Body Template
 
-### 2. Create a New PR (if none is open)
-```bash
-gh pr create --base main --head "$(git branch --show-current)" \
-  --title "<type>(<scope>): <concise summary>" \
-  --body "$(cat <<'EOF'
+Keep prose brief and use `GLOSSARY.md` terms if present. Always pass PR bodies via a single-quoted heredoc (`<<'EOF'`) or `--body-file -` so `$VAR` and backticks are never expanded by the shell:
+
+```markdown
 ## Summary
-- <key change 1>
-- <key change 2>
+<Smallest view that makes the change clear: Mermaid diagram, diff-sketch, call tree, file tree, or pseudocode>
 
-## Verification
-- <tests, lint, build, or link checks run>
-EOF
-)"
+## Evidence
+- **Before:** <failing test run, output, or screenshot>
+- **After:** <passing test run, output, or screenshot>
+
+## Merge Danger
+**Door:** <one-way or two-way>
+**Blast Radius:** <one-word scope, e.g. low | isolated | auth | api | schema>
+<Optional brief note on rollback safety or ramifications>
 ```
 
-### 3. Update an Existing Open PR (if already open)
-If an open PR already exists for the branch and new commits expanded its scope, update the title and body:
-```bash
-gh pr edit <number> --title "<updated title>" --body "<updated body>"
-```
-> **Note:** If `gh pr edit` fails with a GraphQL `Projects (classic)` deprecation error, fall back to the REST API:
-> `gh api -X PATCH repos/<owner>/<repo>/pulls/<number> -f title="..." -f body="..."`
+### GitHub (`gh`)
 
-### 4. Skip When Pushing Directly to Default Branch
+1. Check for an existing open PR: `gh pr view --json number,title,state,url 2>/dev/null || true`
+2. Create a new PR (omit `--base` to use the repo's default branch, or pass `--base <default>`):
+   ```bash
+   gh pr create --head "$(git branch --show-current)" \
+     --title "<type>(<scope>): <concise summary>" \
+     --body-file - <<'EOF'
+   <PR body using the template above>
+   EOF
+   ```
+3. Update an existing open PR:
+   ```bash
+   gh pr edit <number> --title "<updated title>" --body-file - <<'EOF'
+   <updated PR body using the template above>
+   EOF
+   ```
+   > **Note:** If `gh pr edit` fails with a GraphQL `Projects (classic)` deprecation error, fall back to:
+   > `gh api -X PATCH repos/<owner>/<repo>/pulls/<number> -f title="..." -f body="..."`
+
+### Gitea (`gt`)
+
+1. Check for an existing open PR: `gt pr view --json number,title,state,url 2>/dev/null || true`
+2. Create a new PR (omit `--base` to use the repo's default branch, or pass `--base <default>`):
+   ```bash
+   gt pr create --head "$(git branch --show-current)" \
+     --title "<type>(<scope>): <concise summary>" \
+     --body-file - <<'EOF'
+   <PR body using the template above>
+   EOF
+   ```
+3. Update an existing open PR:
+   ```bash
+   gt pr edit <number> --title "<updated title>" --body-file - <<'EOF'
+   <updated PR body using the template above>
+   EOF
+   ```
+
+### Skip When Pushing Directly to Default Branch
 If committing directly to `main`/`master` (where branch protection is not enabled and no feature branch was requested), skip Phase 6 and report the commit SHA and status.
 
-### 5. Final Output
+### Final Output
 Include the commit SHA, pushed branch, PII audit result, and clickable PR URL in the final response.
+
+---
+
+## Attribution
+
+- The Phase 6 PR body template (`Summary`, `Evidence`, `Merge Danger`) is adapted from [`mattpocock/skills` (`skills/engineering/pr`)](https://github.com/mattpocock/skills/tree/558baad/skills/engineering/pr) (MIT License, commit `558baad`), originally inspired by Dex Horthy / Humanlayer [`show-me`](https://github.com/humanlayer/skills/blob/main/plugins/show-me/skills/show-me/SKILL.md). See [`THIRD_PARTY_NOTICES.md`](../../THIRD_PARTY_NOTICES.md).

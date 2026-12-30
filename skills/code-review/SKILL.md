@@ -3,17 +3,18 @@ name: code-review
 description: >-
   Orchestrates an iterative parallel multi-agent code review using specialized
   read-only subagents (Security & Auth, Correctness & Concurrency, Architecture,
-  Performance, Documentation & Test Coverage), automatically remediating
-  Critical, High, Medium, and all documentation issues in a loop until
-  convergence or up to 5 iterations. Use this skill when the user asks for a
-  code review, multi-agent code review, deep code review, security/architecture
-  audit, PR review, or pre-merge verification across any repository or language.
-version: 1.0.0
+  Standards & Fowler code smells, Performance, Documentation & Test Coverage,
+  plus optional Spec Fidelity), automatically remediating Critical, High,
+  Medium, and all documentation issues in a loop until convergence or up to 5
+  iterations. Use this skill when the user asks for a code review, multi-agent
+  code review, deep code review, security/architecture audit, PR review, or
+  pre-merge verification across any repository or language.
+version: 1.1.0
 author: Antigravity
 license: MIT
 platforms: [linux, macos]
 metadata:
-  tags: [code-review, multi-agent, security-audit, auto-remediation, code-quality]
+  tags: [code-review, multi-agent, security-audit, auto-remediation, code-quality, standards, spec-review]
 ---
 
 # Code Review Skill (Iterative Multi-Agent Review & Auto-Remediation)
@@ -58,6 +59,7 @@ flowchart TD
    # Or from global installation:
    ~/.gemini/config/skills/code-review/scripts/collect_review_scope.sh [base_ref]
    ```
+3. **Optional Standards & Spec Axes**: Check whether the repo documents coding standards (`CODING_STANDARDS.md`, `CONTRIBUTING.md`, `AGENTS.md`, `CLAUDE.md`) and whether an originating spec/issue exists (from commit messages like `#123`, user-supplied path, or `docs/` / `specs/` / `.scratch/`). Pass those references to the Architecture reviewer (or a dedicated Spec reviewer when reviewing against a formal spec).
 
 ---
 
@@ -66,21 +68,24 @@ flowchart TD
 Read [reviewer_personas.md](./references/reviewer_personas.md) for the detailed
 system prompts and checklists for each specialist role.
 
-For **Iteration `N` (`1 <= N <= 5`)**, launch **all three specialist subagents in
-parallel in a single turn** using `invoke_subagent` (or `send_message` to reuse
-existing reviewer subagents with the updated diff/files from the previous
-iteration):
+For **Iteration `N` (`1 <= N <= 5`)**, launch **all three core specialist
+subagents** (plus the optional `Spec Fidelity Reviewer` when an originating
+spec/issue exists) **in parallel in a single turn** using `invoke_subagent` (or
+`send_message` to reuse existing reviewer subagents with the updated diff/files
+from the previous iteration):
 
 1. **`Security & Access Control Reviewer`** (`Role: "Security & Auth Reviewer"`):
    - Audits authentication, session/token handling, authorization/RBAC, secrets management, cryptography, input validation, injection/XSS/SSRF/CSRF, and infrastructure/IAM/container configs.
 2. **`Correctness, Concurrency & Reliability Reviewer`** (`Role: "Correctness & Concurrency Reviewer"`):
    - Audits business logic, edge cases, race conditions/synchronization, resource/memory/stream leaks, error propagation, state consistency, and backwards compatibility.
 3. **`Architecture, Performance, Documentation & Test Reviewer`** (`Role: "Architecture & Performance Reviewer"`):
-   - Audits algorithmic/streaming complexity, memory bounds, API/UI contract consistency, database/cloud efficiency, maintainability, documentation accuracy/completeness, and missing unit/integration tests.
+   - Audits algorithmic/streaming complexity, memory bounds, API/UI contract consistency, database/cloud efficiency, maintainability, **documented repo standards + Fowler code smell baseline** (judgment calls overridden by repo standards), documentation accuracy/completeness, and missing unit/integration tests.
+4. **Optional `Spec Fidelity Reviewer`** (`Role: "Spec Fidelity Reviewer"` — invoke when an originating issue or spec is present):
+   - Runs in an isolated read-only context against the diff and originating spec/issue to report missing/partial requirements, unintended scope creep, and requirements implemented inaccurately, citing exact spec lines. Keeps **Spec** fidelity separate from **Standards** compliance so neither masks the other.
 
 > **Important**: After calling `invoke_subagent` or `send_message` for all reviewers, **end your turn immediately without polling**. The system will automatically wake you when the subagents return their findings.
 >
-> **Synchronization Barrier**: Reviewer subagents finish asynchronously. A message from *any* subagent wakes the orchestrator. You MUST verify that responses from **all three roles** (Security, Correctness, Architecture) have arrived before progressing to Step 3 synthesis or Step 4 code remediation. If any subagents are still running, acknowledge receipt and yield your turn until the remaining responses arrive.
+> **Synchronization Barrier**: Reviewer subagents finish asynchronously. A message from *any* subagent wakes the orchestrator. You MUST verify that responses from **all invoked roles** (Security, Correctness, Architecture, plus Spec Fidelity if invoked) have arrived before progressing to Step 3 synthesis or Step 4 code remediation. If any subagents are still running, acknowledge receipt and yield your turn until the remaining responses arrive.
 
 ---
 
@@ -147,7 +152,8 @@ for extensive audits) using the structure below:
 | :--- | :--- | :--- |
 | Security & Auth Reviewer | Authn/Authz, Secrets, Infra | ... |
 | Correctness & Concurrency Reviewer | Logic, Races, Error Handling | ... |
-| Architecture & Performance Reviewer | Design, Scalability, Docs, Tests | ... |
+| Architecture & Performance Reviewer | Design, Standards, Smells, Docs, Tests | ... |
+| Spec Fidelity Reviewer (if invoked) | Originating Issue / Spec Alignment | ... |
 
 ## 4. Remediated Findings (Critical, High, Medium & Documentation)
 ### [Iteration N] [CRITICAL | HIGH | MEDIUM | DOC] <Finding Title> — FIXED
@@ -162,3 +168,9 @@ for extensive audits) using the structure below:
 ## 6. Verification Results
 - Exact test/build commands executed and pass/fail summary.
 ```
+
+---
+
+## Attribution
+
+- The documented repo standards check, Fowler code smell baseline, and optional `Spec Fidelity Reviewer` axis are adapted from [`mattpocock/skills` (`skills/engineering/code-review`)](https://github.com/mattpocock/skills/tree/558baad/skills/engineering/code-review) (MIT License, commit `558baad`). See [`THIRD_PARTY_NOTICES.md`](../../THIRD_PARTY_NOTICES.md).
