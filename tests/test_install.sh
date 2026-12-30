@@ -47,6 +47,7 @@ assert_match "AI Skills Installer" "$output" "--help displays usage banner"
 ESC=$(printf '\033')
 output=$("$INSTALL_SCRIPT" --list | sed -E "s/${ESC}\[[0-9;]*m//g")
 EXPECTED_SKILLS=(
+  archify
   code-review
   cpr
   gitea

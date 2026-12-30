@@ -104,3 +104,19 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+---
+
+## [`tt-a1i/archify`](https://github.com/tt-a1i/archify) *(External Reference — Not Vendored)*
+
+- **Upstream Repository**: https://github.com/tt-a1i/archify
+- **Pinned Reference**: `4e9bcf3` (`v3.5.0`)
+- **License**: Apache License 2.0 (pre-transition MIT contributions remain MIT per upstream `NOTICE` and `LICENSE-MIT`)
+
+[`skills/archify/`](./skills/archify/) is a thin wrapper that locates and delegates to an
+externally installed `tt-a1i/archify` checkout (`ARCHIFY_BIN` / `ARCHIFY_HOME` or standard local
+paths) rather than vendoring upstream source code into this repository. See the upstream
+[`LICENSE`](https://github.com/tt-a1i/archify/blob/4e9bcf3/LICENSE),
+[`NOTICE`](https://github.com/tt-a1i/archify/blob/4e9bcf3/NOTICE), and
+[`THIRD_PARTY_NOTICES.md`](https://github.com/tt-a1i/archify/blob/4e9bcf3/THIRD_PARTY_NOTICES.md)
+for full license terms.

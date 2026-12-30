@@ -7,7 +7,7 @@ Repository guidance for AI coding agents working in `ai-skills`.
 Run before committing changes:
 
 ```bash
-./tests/run_tests.sh                  # Full suite (install.sh, collect_review_scope.sh, openwebui_kb.py)
+./tests/run_tests.sh                  # Full suite (install, review scope, pii, gt, archify, templates, openwebui_kb)
 ./skills/cpr/scripts/check-pii.sh     # Pre-commit PII and secrets audit
 ```
 
@@ -31,4 +31,5 @@ Run before committing changes:
 - **Multi-agent code review**: [skills/code-review/SKILL.md](./skills/code-review/SKILL.md) — follow when reviewing or auditing changes (includes Standards/Fowler smells, Lean/anti-bloat, `shortcut:` respect, and optional Spec Fidelity).
 - **Gitea operations (`gt`)**: [skills/gitea/SKILL.md](./skills/gitea/SKILL.md) — follow when managing Gitea repos, issues, PRs, releases, or Actions.
 - **Open WebUI Knowledge Base (RAG)**: [skills/openwebui-knowledge/SKILL.md](./skills/openwebui-knowledge/SKILL.md) — follow when querying or ingesting documents in Open WebUI.
+- **Archify diagram wrapper**: [skills/archify/SKILL.md](./skills/archify/SKILL.md) — thin wrapper delegating to an external `tt-a1i/archify` (`v3.5.0`, Node >= 18) install; Explainer default is `offer`.
 - **Upstream vendored skills**: Curated subsets from [`mattpocock/skills`](https://github.com/mattpocock/skills) (MIT, pinned at `558baad`) and [`DietrichGebert/ponytail`](https://github.com/DietrichGebert/ponytail) (MIT, pinned at `c018488`). See [README.md](./README.md) and [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) for the full list and licenses.

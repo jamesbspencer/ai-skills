@@ -48,6 +48,7 @@ ai-skills/
 | [`code-review`](./skills/code-review/SKILL.md) | Iterative parallel multi-agent code review (Security, Correctness, Architecture/Standards/Fowler smells/Lean anti-bloat, Docs, Tests, optional Spec Fidelity) with automated remediation loop | [Guide](./docs/code-review.md) | Active |
 | [`plan`](./skills/plan/SKILL.md) | End-to-end planning workflow combining align (`grilling` + `domain-modeling`), spec synthesis with confirmed test seams, and tracer-bullet tickets with blocking edges (local, GitHub `gh`, or Gitea `gt`) | [Guide](./docs/plan.md) | Active |
 | [`openwebui-knowledge`](./skills/openwebui-knowledge/SKILL.md) | Open WebUI Knowledge Base (RAG) integration to query, search, create, and ingest documents and knowledge collections | [Guide](./docs/openwebui-knowledge.md) | Active |
+| [`archify`](./skills/archify/SKILL.md) | Thin wrapper for external [`tt-a1i/archify`](https://github.com/tt-a1i/archify) (`v3.5.0`, Node >= 18): 10 interactive HTML/SVG diagram types, Story decks, and Explainers (`offer` default) | [Guide](./docs/archify.md) | Active |
 
 ### Curated Upstream Skills (from [`mattpocock/skills`](https://github.com/mattpocock/skills) @ `558baad`, MIT)
 
@@ -205,4 +206,5 @@ Use the bundled [`install.sh`](./install.sh) script to quickly symlink or copy s
 - Custom skills in this repository: Internal / Personal Use (unless specified otherwise in the skill's frontmatter).
 - Vendored and adapted skills from [`mattpocock/skills`](https://github.com/mattpocock/skills) (pinned at `558baad`): MIT License.
 - Vendored and adapted skills from [`DietrichGebert/ponytail`](https://github.com/DietrichGebert/ponytail) (pinned at `c018488`, `v5.4.0`): MIT License.
+- Thin wrapper for external [`tt-a1i/archify`](https://github.com/tt-a1i/archify) (pinned reference `4e9bcf3`, `v3.5.0`): Apache-2.0 (not vendored; pre-transition MIT history noted upstream).
 - Full mapping and copyright notices in [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md).
