@@ -35,7 +35,7 @@ Accepted
 AI skills must install cleanly across Antigravity (~/.gemini), Open WebUI, and universal agent directories (~/.agents).
 
 ## Decision
-We implemented a self-contained POSIX shell installer with automatic symlink support and backup creation.
+We implemented a self-contained Bash installer with automatic symlink support and backup creation.
 EOF
 ```
 

@@ -21,18 +21,29 @@ import urllib.request
 import uuid
 from pathlib import Path
 
-MAX_FILE_SIZE_BYTES = 50 * 1024 * 1024   # 50 MB
-MAX_TEXT_SIZE_BYTES = 10 * 1024 * 1024   # 10 MB
+MAX_FILE_SIZE_BYTES = 50 * 1024 * 1024      # 50 MB
+MAX_TEXT_SIZE_BYTES = 10 * 1024 * 1024      # 10 MB
+MAX_RESPONSE_SIZE_BYTES = 20 * 1024 * 1024  # 20 MB
+MAX_ERROR_BODY_BYTES = 64 * 1024            # 64 KB
+_ALLOWED_ENV_KEYS = ("OPENWEBUI_URL", "OPENWEBUI_API_KEY", "OPENWEBUI_TIMEOUT")
 
 
 class SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
-    """Prevent Bearer token leakage on cross-origin or cross-scheme redirects."""
+    """Prevent Bearer token leakage and HTTPS->HTTP downgrade on redirects."""
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         new_req = super().redirect_request(req, fp, code, msg, headers, newurl)
         if new_req is not None:
             orig = urllib.parse.urlparse(req.full_url)
-            dest = urllib.parse.urlparse(newurl)
+            dest = urllib.parse.urlparse(new_req.full_url)
+            if orig.scheme == "https" and dest.scheme == "http":
+                raise urllib.error.HTTPError(
+                    req.full_url,
+                    code,
+                    "Refusing insecure HTTPS -> HTTP redirect",
+                    headers,
+                    fp,
+                )
             if (orig.scheme, orig.netloc) != (dest.scheme, dest.netloc):
                 new_req.headers.pop("Authorization", None)
                 new_req.unredirected_hdrs.pop("Authorization", None)
@@ -44,7 +55,7 @@ _opener = urllib.request.build_opener(SafeRedirectHandler())
 
 def _validate_id(identifier: str, field_name: str = "ID") -> str:
     """Ensure identifier matches safe alphanumeric/UUID pattern and prevent path traversal."""
-    if not identifier or not re.match(r"^[a-zA-Z0-9_-]+$", identifier):
+    if not identifier or not re.fullmatch(r"[a-zA-Z0-9_-]+", identifier):
         print(
             f"Error: Invalid {field_name} '{identifier}'. Must contain only alphanumeric characters, hyphens, and underscores.",
             file=sys.stderr,
@@ -54,22 +65,32 @@ def _validate_id(identifier: str, field_name: str = "ID") -> str:
 
 
 def _load_env() -> None:
-    """Load OPENWEBUI_URL and OPENWEBUI_API_KEY from ~/.env safely."""
+    """Load OPENWEBUI_* variables from ~/.env safely."""
     env_path = Path.home() / ".env"
-    if env_path.is_file():
-        try:
-            for line in env_path.read_text(encoding="utf-8").splitlines():
-                line = line.strip()
-                if line.startswith("export "):
-                    line = line[len("export ") :].strip()
-                if line and not line.startswith("#") and "=" in line:
-                    k, v = line.split("=", 1)
-                    k = k.strip()
-                    v = v.strip().strip("'\"")
-                    if k not in os.environ and k in ("OPENWEBUI_URL", "OPENWEBUI_API_KEY", "OPENWEBUI_TIMEOUT"):
-                        os.environ[k] = v
-        except Exception:
-            pass
+    if not env_path.is_file():
+        return
+    try:
+        mode = env_path.stat().st_mode
+        if mode & 0o077:
+            print(
+                f"Warning: {env_path} is readable by group/others (mode {oct(mode & 0o777)}). "
+                "Consider running chmod 600 ~/.env.",
+                file=sys.stderr,
+            )
+        for line in env_path.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if line.startswith("export "):
+                line = line[len("export ") :].strip()
+            if line and not line.startswith("#") and "=" in line:
+                k, v = line.split("=", 1)
+                k = k.strip()
+                v = v.strip()
+                if len(v) >= 2 and v[0] == v[-1] and v[0] in ("'", '"'):
+                    v = v[1:-1]
+                if k not in os.environ and k in _ALLOWED_ENV_KEYS:
+                    os.environ[k] = v
+    except (OSError, UnicodeDecodeError) as e:
+        print(f"Warning: Failed to read {env_path}: {e}", file=sys.stderr)
 
 
 def _get_config(args: argparse.Namespace) -> tuple[str, str, int]:
@@ -93,6 +114,17 @@ def _get_config(args: argparse.Namespace) -> tuple[str, str, int]:
     if parsed.scheme not in ("http", "https") or not parsed.netloc:
         print(f"Error: Invalid Open WebUI URL '{url}'. Scheme must be http:// or https://.", file=sys.stderr)
         sys.exit(1)
+    if parsed.username or parsed.password or parsed.query or parsed.fragment:
+        print(
+            "Error: Open WebUI URL must not contain embedded credentials, query strings, or fragments.",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+    if parsed.scheme == "http" and parsed.hostname not in ("localhost", "127.0.0.1", "::1"):
+        print(
+            f"Warning: Sending API key over plaintext HTTP to remote host '{parsed.hostname}'. Prefer https://.",
+            file=sys.stderr,
+        )
 
     timeout = getattr(args, "timeout", None)
     if timeout is None:
@@ -100,6 +132,9 @@ def _get_config(args: argparse.Namespace) -> tuple[str, str, int]:
             timeout = int(os.environ.get("OPENWEBUI_TIMEOUT", "60"))
         except ValueError:
             timeout = 60
+    if timeout <= 0:
+        print(f"Error: Timeout must be a positive integer (got {timeout}).", file=sys.stderr)
+        sys.exit(1)
 
     return url.rstrip("/"), key, timeout
 
@@ -109,10 +144,11 @@ def _api_request(
     api_key: str,
     endpoint: str,
     method: str = "GET",
-    data: dict | bytes | None = None,
+    data: dict | bytes | bytearray | None = None,
     headers: dict[str, str] | None = None,
     timeout: int = 60,
-) -> dict:
+    exit_on_error: bool = True,
+) -> dict | list:
     """Execute an HTTP request against the Open WebUI REST API with proper error and timeout handling."""
     req_headers = {
         "Authorization": f"Bearer {api_key}",
@@ -133,7 +169,14 @@ def _api_request(
 
     try:
         with _opener.open(req, timeout=timeout) as resp:
-            resp_body = resp.read().decode("utf-8", errors="replace")
+            raw = resp.read(MAX_RESPONSE_SIZE_BYTES + 1)
+            if len(raw) > MAX_RESPONSE_SIZE_BYTES:
+                print(
+                    f"Error: Response from {method} {endpoint} exceeded {MAX_RESPONSE_SIZE_BYTES} bytes.",
+                    file=sys.stderr,
+                )
+                sys.exit(1)
+            resp_body = raw.decode("utf-8", errors="replace")
             if not resp_body.strip():
                 return {}
             try:
@@ -141,21 +184,32 @@ def _api_request(
             except json.JSONDecodeError:
                 return {"raw_response": resp_body}
     except urllib.error.HTTPError as e:
-        err_body = e.read().decode("utf-8", errors="replace")
+        try:
+            err_body = e.read(MAX_ERROR_BODY_BYTES).decode("utf-8", errors="replace")
+        finally:
+            e.close()
         print(f"HTTP Error {e.code} on {method} {endpoint}: {err_body}", file=sys.stderr)
-        sys.exit(1)
+        if exit_on_error:
+            sys.exit(1)
+        raise
     except urllib.error.URLError as e:
         print(f"Connection Error contacting {url}: {e.reason}", file=sys.stderr)
-        sys.exit(1)
+        if exit_on_error:
+            sys.exit(1)
+        raise
     except TimeoutError:
         print(f"Timeout Error: Request to {url} timed out after {timeout} seconds.", file=sys.stderr)
-        sys.exit(1)
+        if exit_on_error:
+            sys.exit(1)
+        raise
     except http.client.HTTPException as e:
         print(f"HTTP Protocol Error contacting {url}: {e}", file=sys.stderr)
-        sys.exit(1)
+        if exit_on_error:
+            sys.exit(1)
+        raise
 
 
-def _encode_multipart(fields: dict[str, str], files: list[tuple[str, str, bytes, str]]) -> tuple[str, bytes]:
+def _encode_multipart(fields: dict[str, str], files: list[tuple[str, str, bytes, str]]) -> tuple[str, bytearray]:
     """Encode multipart form data with sanitized headers to prevent CRLF injection."""
     boundary = f"----OpenWebUIBoundary{uuid.uuid4().hex}"
     body = bytearray()
@@ -178,31 +232,44 @@ def _encode_multipart(fields: dict[str, str], files: list[tuple[str, str, bytes,
 
     body.extend(f"--{boundary}--\r\n".encode("utf-8"))
     content_type = f"multipart/form-data; boundary={boundary}"
-    return content_type, bytes(body)
+    return content_type, body
+
+
+def _require_dict(res: object, context: str) -> dict:
+    """Ensure API response is a JSON object."""
+    if not isinstance(res, dict):
+        print(f"Error: Unexpected response format from {context}: expected JSON object, got {type(res).__name__}.", file=sys.stderr)
+        sys.exit(1)
+    return res
 
 
 def cmd_list(args: argparse.Namespace) -> None:
     """List all knowledge bases."""
     base_url, api_key, timeout = _get_config(args)
     res = _api_request(base_url, api_key, "/api/v1/knowledge/", timeout=timeout)
-    if not isinstance(res, list):
-        res = res.get("items", [])
-
-    if not res:
-        print("No knowledge bases found.")
-        return
+    if isinstance(res, dict):
+        items = res.get("items")
+        res = items if isinstance(items, list) else []
+    elif not isinstance(res, list):
+        res = []
 
     if args.json:
         print(json.dumps(res, indent=2))
         return
 
+    if not res:
+        print("No knowledge bases found.")
+        return
+
     print(f"{'ID':<38} {'NAME':<30} {'FILES':<8} {'DESCRIPTION'}")
     print("-" * 100)
     for kb in res:
+        if not isinstance(kb, dict):
+            continue
         kb_id = kb.get("id", "")
-        name = kb.get("name", "Unnamed")[:28]
+        name = (kb.get("name") or "Unnamed")[:28]
         desc = (kb.get("description") or "")[:40]
-        files = kb.get("files") or []
+        files = kb.get("files")
         files_count = len(files) if isinstance(files, list) else 0
         print(f"{kb_id:<38} {name:<30} {files_count:<8} {desc}")
 
@@ -211,7 +278,10 @@ def cmd_show(args: argparse.Namespace) -> None:
     """Show details of a specific knowledge base."""
     base_url, api_key, timeout = _get_config(args)
     clean_id = _validate_id(args.id, "Knowledge Base ID")
-    kb = _api_request(base_url, api_key, f"/api/v1/knowledge/{clean_id}", timeout=timeout)
+    kb = _require_dict(
+        _api_request(base_url, api_key, f"/api/v1/knowledge/{clean_id}", timeout=timeout),
+        f"GET /api/v1/knowledge/{clean_id}",
+    )
 
     if args.json:
         print(json.dumps(kb, indent=2))
@@ -220,14 +290,17 @@ def cmd_show(args: argparse.Namespace) -> None:
     print("=== Knowledge Base Details ===")
     print(f"ID:          {kb.get('id')}")
     print(f"Name:        {kb.get('name')}")
-    print(f"Description: {kb.get('description', '')}")
+    print(f"Description: {kb.get('description') or ''}")
     print(f"Created At:  {kb.get('created_at', '')}")
     print(f"Updated At:  {kb.get('updated_at', '')}")
 
-    files = kb.get("files", [])
+    raw_files = kb.get("files")
+    files = raw_files if isinstance(raw_files, list) else []
     print(f"\nAttached Files ({len(files)}):")
     if files:
         for f in files:
+            if not isinstance(f, dict):
+                continue
             f_id = f.get("id", "")
             meta = f.get("meta", {}) if isinstance(f.get("meta"), dict) else {}
             name = meta.get("name") or f.get("filename") or "Unknown"
@@ -245,7 +318,10 @@ def cmd_create(args: argparse.Namespace) -> None:
         "name": args.name,
         "description": args.description or "",
     }
-    kb = _api_request(base_url, api_key, "/api/v1/knowledge/create", method="POST", data=payload, timeout=timeout)
+    kb = _require_dict(
+        _api_request(base_url, api_key, "/api/v1/knowledge/create", method="POST", data=payload, timeout=timeout),
+        "POST /api/v1/knowledge/create",
+    )
     if args.json:
         print(json.dumps(kb, indent=2))
     else:
@@ -266,7 +342,10 @@ def cmd_update(args: argparse.Namespace) -> None:
         print("Error: specify --name or --description to update.", file=sys.stderr)
         sys.exit(1)
 
-    kb = _api_request(base_url, api_key, f"/api/v1/knowledge/{clean_id}/update", method="POST", data=payload, timeout=timeout)
+    kb = _require_dict(
+        _api_request(base_url, api_key, f"/api/v1/knowledge/{clean_id}/update", method="POST", data=payload, timeout=timeout),
+        f"POST /api/v1/knowledge/{clean_id}/update",
+    )
     if args.json:
         print(json.dumps(kb, indent=2))
     else:
@@ -292,12 +371,36 @@ def cmd_delete(args: argparse.Namespace) -> None:
 def _upload_file_to_openwebui(base_url: str, api_key: str, filename: str, content: bytes, mime_type: str, timeout: int = 60) -> str:
     """Upload a file payload to /api/v1/files/ and return the created file ID."""
     content_type, body = _encode_multipart({}, [("file", filename, content, mime_type)])
-    res = _api_request(base_url, api_key, "/api/v1/files/", method="POST", data=body, headers={"Content-Type": content_type}, timeout=timeout)
+    res = _require_dict(
+        _api_request(base_url, api_key, "/api/v1/files/", method="POST", data=body, headers={"Content-Type": content_type}, timeout=timeout),
+        "POST /api/v1/files/",
+    )
     file_id = res.get("id")
     if not file_id:
         print(f"Error: file upload response did not include an ID: {res}", file=sys.stderr)
         sys.exit(1)
     return str(file_id)
+
+
+def _attach_file(base_url: str, api_key: str, clean_id: str, file_id: str, timeout: int) -> dict | list:
+    """Attach an uploaded file to a knowledge base, reporting orphaned file_id on failure."""
+    add_payload = {"file_id": file_id}
+    try:
+        return _api_request(
+            base_url,
+            api_key,
+            f"/api/v1/knowledge/{clean_id}/file/add",
+            method="POST",
+            data=add_payload,
+            timeout=timeout,
+            exit_on_error=False,
+        )
+    except (urllib.error.URLError, TimeoutError, http.client.HTTPException):
+        print(
+            f"Warning: File '{file_id}' was uploaded to Open WebUI but failed to attach to '{clean_id}'.",
+            file=sys.stderr,
+        )
+        sys.exit(1)
 
 
 def cmd_upload(args: argparse.Namespace) -> None:
@@ -309,21 +412,22 @@ def cmd_upload(args: argparse.Namespace) -> None:
         print(f"Error: file '{args.file}' not found.", file=sys.stderr)
         sys.exit(1)
 
-    file_size = path.stat().st_size
-    if file_size > MAX_FILE_SIZE_BYTES:
-        print(f"Error: file '{path.name}' exceeds maximum allowed upload size ({file_size} > {MAX_FILE_SIZE_BYTES} bytes).", file=sys.stderr)
+    with path.open("rb") as f:
+        content = f.read(MAX_FILE_SIZE_BYTES + 1)
+    if len(content) > MAX_FILE_SIZE_BYTES:
+        print(f"Error: file '{path.name}' exceeds maximum allowed upload size ({MAX_FILE_SIZE_BYTES} bytes).", file=sys.stderr)
         sys.exit(1)
 
     mime_type, _ = mimetypes.guess_type(path.name)
     mime_type = mime_type or "text/plain"
-    content = path.read_bytes()
 
-    print(f"Uploading '{path.name}' ({len(content)} bytes)...")
+    if not args.json:
+        print(f"Uploading '{path.name}' ({len(content)} bytes)...")
     file_id = _upload_file_to_openwebui(base_url, api_key, path.name, content, mime_type, timeout=timeout)
 
-    print(f"Attaching file [{file_id}] to knowledge base '{clean_id}'...")
-    add_payload = {"file_id": file_id}
-    res = _api_request(base_url, api_key, f"/api/v1/knowledge/{clean_id}/file/add", method="POST", data=add_payload, timeout=timeout)
+    if not args.json:
+        print(f"Attaching file [{file_id}] to knowledge base '{clean_id}'...")
+    res = _attach_file(base_url, api_key, clean_id, file_id, timeout)
 
     if args.json:
         print(json.dumps(res, indent=2))
@@ -345,22 +449,26 @@ def cmd_add_text(args: argparse.Namespace) -> None:
         title += ".md"
 
     if args.content is not None:
-        content_str = args.content
+        content_bytes = args.content.encode("utf-8")
     elif args.stdin:
-        content_str = sys.stdin.read(MAX_TEXT_SIZE_BYTES)
+        content_bytes = sys.stdin.buffer.read(MAX_TEXT_SIZE_BYTES + 1)
     else:
         print("Error: provide --content <text> or --stdin.", file=sys.stderr)
         sys.exit(1)
 
-    content_bytes = content_str.encode("utf-8")
+    if len(content_bytes) > MAX_TEXT_SIZE_BYTES:
+        print(f"Error: text content exceeds maximum allowed size ({MAX_TEXT_SIZE_BYTES} bytes).", file=sys.stderr)
+        sys.exit(1)
+
     mime_type = "text/markdown" if title.endswith(".md") else "text/plain"
 
-    print(f"Uploading text document '{title}' ({len(content_bytes)} bytes)...")
+    if not args.json:
+        print(f"Uploading text document '{title}' ({len(content_bytes)} bytes)...")
     file_id = _upload_file_to_openwebui(base_url, api_key, title, content_bytes, mime_type, timeout=timeout)
 
-    print(f"Attaching file [{file_id}] to knowledge base '{clean_id}'...")
-    add_payload = {"file_id": file_id}
-    res = _api_request(base_url, api_key, f"/api/v1/knowledge/{clean_id}/file/add", method="POST", data=add_payload, timeout=timeout)
+    if not args.json:
+        print(f"Attaching file [{file_id}] to knowledge base '{clean_id}'...")
+    res = _attach_file(base_url, api_key, clean_id, file_id, timeout)
 
     if args.json:
         print(json.dumps(res, indent=2))
@@ -385,6 +493,9 @@ def cmd_query(args: argparse.Namespace) -> None:
     """Query/Search a knowledge base collection using semantic vector retrieval."""
     base_url, api_key, timeout = _get_config(args)
     clean_id = _validate_id(args.id, "Knowledge Base ID")
+    if args.k <= 0:
+        print(f"Error: -k must be a positive integer (got {args.k}).", file=sys.stderr)
+        sys.exit(1)
 
     # Send both collection_names (Open WebUI QueryCollectionsForm) and collection_name for compatibility
     payload = {
@@ -394,7 +505,10 @@ def cmd_query(args: argparse.Namespace) -> None:
         "k": args.k,
     }
 
-    res = _api_request(base_url, api_key, "/api/v1/retrieval/query/collection", method="POST", data=payload, timeout=timeout)
+    res = _require_dict(
+        _api_request(base_url, api_key, "/api/v1/retrieval/query/collection", method="POST", data=payload, timeout=timeout),
+        "POST /api/v1/retrieval/query/collection",
+    )
 
     if args.json:
         print(json.dumps(res, indent=2))

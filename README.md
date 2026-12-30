@@ -20,16 +20,17 @@ Skills follow a standardized directory layout for maximum compatibility:
 
 ```text
 ai-skills/
+├── AGENTS.md                 # Repository guidance for AI coding agents
 ├── README.md                 # Repository documentation & catalog
+├── install.sh                # Installer script (symlink/copy, backups)
 ├── skills/                   # Skill definitions
 │   ├── <skill-name>/
 │   │   ├── SKILL.md          # Primary entrypoint (frontmatter + procedure)
 │   │   ├── scripts/          # Optional: Executable automation and helper scripts
 │   │   ├── references/       # Optional: In-depth manuals and reference docs
-│   │   ├── resources/        # Optional: Templates, schemas, and static assets
 │   │   └── examples/         # Optional: Sample workflows and usage examples
 │   └── ...
-└── docs/                     # Additional guides and design standards
+└── tests/                    # Automated test suites (run_tests.sh)
 ```
 
 ---
@@ -38,7 +39,7 @@ ai-skills/
 
 | Skill Name | Description | Status |
 |---|---|---|
-| [`gitea`](./skills/gitea/SKILL.md) | Manage Gitea repositories, issues, PRs, and releases via `tea` CLI | Active |
+| [`gitea`](./skills/gitea/SKILL.md) | Manage Gitea repositories, issues, PRs, releases, and Actions via `gt` CLI (`gitea-cli`) | Active |
 | [`cpr`](./skills/cpr/SKILL.md) | Commit, push, and PR workflow: pre-commit PII auditing, documentation sync, conventional commits, push, and PR creation/update | Active |
 | [`code-review`](./skills/code-review/SKILL.md) | Iterative parallel multi-agent code review with automated remediation of security, reliability, architecture, and documentation issues | Active |
 | [`openwebui-knowledge`](./skills/openwebui-knowledge/SKILL.md) | Open WebUI Knowledge Base (RAG) integration to query, search, create, and ingest documents and knowledge collections | Active |
@@ -79,7 +80,7 @@ Brief introduction explaining the goal and high-level strategy.
 ### Key Components
 
 - **YAML Frontmatter (`name`, `description`)**:
-  - `name`: Lowercase, hyphen-delimited identifier (e.g., `commit-and-push`, `db-migrate`).
+  - `name`: Lowercase, hyphen-delimited identifier (e.g., `cpr`, `db-migrate`).
   - `description`: The most critical field. Evaluated by the model during prompt routing. Clearly articulate trigger conditions and target tasks.
 - **`scripts/`**: Shell scripts, Python utilities, or CLIs for deterministic operations.
 - **`references/`**: Heavy documentation, API specs, and cheat sheets loaded only when needed to conserve tokens.
@@ -98,7 +99,7 @@ Use the bundled [`install.sh`](./install.sh) script to quickly symlink or copy s
 ./install.sh
 
 # Link specific skills only
-./install.sh code-review commit-and-push
+./install.sh code-review cpr
 
 # Preview actions before applying
 ./install.sh --dry-run
@@ -141,7 +142,7 @@ Use the bundled [`install.sh`](./install.sh) script to quickly symlink or copy s
    - Write trigger descriptions in the third person: *"Use this skill when the user asks to..."*
    - Avoid generic phrases like *"Helps with code"*. Specify exact actions, file types, or commands that should activate the skill.
 2. **Embrace Progressive Disclosure**:
-   - Keep `SKILL.md` under 100–150 lines.
+   - Keep `SKILL.md` concise (~100–200 lines).
    - Move exhaustive API references, long logs, or data tables into `references/`.
 3. **Deterministic Scripts Over Hallucinated Commands**:
    - Encapsulate complex or sensitive multi-step shell commands inside executable scripts in `scripts/`.

@@ -106,7 +106,7 @@ Examine each changed file and identify related documentation:
 
 * **Repository / Catalog**:
   - Were new skills, tools, or runbooks added?
-  - Update: [`README.md`](file:///data/repos/ai-skills/README.md) skill catalog and usage guides.
+  - Update: [README.md](../../README.md) skill catalog and usage guides.
 * **Docker / Services (`docker-compose.yaml`)**:
   - Were ports, networks, or volumes added or modified?
   - Were new environment variables or Traefik routers/middlewares added?

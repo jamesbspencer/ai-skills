@@ -284,6 +284,75 @@ class TestOpenWebUIKB(unittest.TestCase):
             self.assertIn("Chunk #2", output)
             self.assertIn("Authentication is handled via JWT tokens.", output)
 
+    def test_validate_id_rejects_trailing_newline(self):
+        with self.assertRaises(SystemExit):
+            openwebui_kb._validate_id("kb-101\n", "Knowledge Base ID")
+
+    def test_safe_redirect_handler_blocks_https_downgrade(self):
+        handler = openwebui_kb.SafeRedirectHandler()
+        req = openwebui_kb.urllib.request.Request(
+            "https://openwebui.example.com/api/v1/knowledge/",
+            headers={"Authorization": "Bearer secret"},
+        )
+        with self.assertRaises(openwebui_kb.urllib.error.HTTPError) as ctx:
+            handler.redirect_request(
+                req, None, 307, "Temporary Redirect", {}, "http://openwebui.example.com/api/v2/knowledge/"
+            )
+        ctx.exception.close()
+
+    @patch("openwebui_kb._opener.open")
+    def test_list_json_empty_returns_empty_array(self, mock_urlopen):
+        mock_resp = MagicMock()
+        mock_resp.read.return_value = json.dumps([]).encode("utf-8")
+        mock_urlopen.return_value.__enter__.return_value = mock_resp
+
+        parser = openwebui_kb.build_parser()
+        args = parser.parse_args(["--url", self.base_url, "--api-key", self.api_key, "--json", "list"])
+        with patch("sys.stdout", new=io.StringIO()) as fake_out:
+            args.func(args)
+            self.assertEqual(json.loads(fake_out.getvalue()), [])
+
+    @patch("openwebui_kb._opener.open")
+    def test_show_handles_null_files(self, mock_urlopen):
+        mock_resp = MagicMock()
+        mock_resp.read.return_value = json.dumps({
+            "id": "kb-101",
+            "name": "Null Files KB",
+            "description": None,
+            "files": None,
+        }).encode("utf-8")
+        mock_urlopen.return_value.__enter__.return_value = mock_resp
+
+        parser = openwebui_kb.build_parser()
+        args = parser.parse_args(["--url", self.base_url, "--api-key", self.api_key, "show", "kb-101"])
+        with patch("sys.stdout", new=io.StringIO()) as fake_out:
+            args.func(args)
+            output = fake_out.getvalue()
+            self.assertIn("Attached Files (0):", output)
+            self.assertNotIn("Description: None", output)
+
+    @patch("openwebui_kb._opener.open")
+    def test_add_text_json_clean_stdout(self, mock_urlopen):
+        r1 = MagicMock()
+        r1.read.return_value = json.dumps({"id": "file-json-1"}).encode("utf-8")
+        r2 = MagicMock()
+        r2.read.return_value = json.dumps({"status": "ok", "file_id": "file-json-1"}).encode("utf-8")
+        mock_urlopen.return_value.__enter__.side_effect = [r1, r2]
+
+        parser = openwebui_kb.build_parser()
+        args = parser.parse_args([
+            "--url", self.base_url,
+            "--api-key", self.api_key,
+            "--json",
+            "add-text", "kb-101",
+            "--title", "json.md",
+            "--content", "hello",
+        ])
+        with patch("sys.stdout", new=io.StringIO()) as fake_out:
+            args.func(args)
+            parsed = json.loads(fake_out.getvalue())
+            self.assertEqual(parsed["file_id"], "file-json-1")
+
 
 if __name__ == "__main__":
     unittest.main()

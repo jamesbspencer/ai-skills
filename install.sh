@@ -53,7 +53,7 @@ ${BOLD}OPTIONS:${NC}
 
 ${BOLD}EXAMPLES:${NC}
   ./install.sh                              # Link all skills to ~/.gemini/config/skills
-  ./install.sh code-review commit-and-push  # Link only specific skills
+  ./install.sh code-review cpr              # Link only specific skills
   ./install.sh --agents                     # Link all skills to ~/.agents/skills
   ./install.sh --workspace                  # Link skills into current workspace (.agents/skills)
   ./install.sh --copy --force               # Copy skills instead of symlinking, overwriting existing
@@ -117,7 +117,12 @@ while [[ $# -gt 0 ]]; do
       shift
       ;;
     -w=*|--workspace=*)
-      TARGET_DIR="${1#*=}/.agents/skills"
+      local_ws="${1#*=}"
+      if [[ -z "$local_ws" || "$local_ws" =~ ^- ]]; then
+        echo -e "${RED}Error: --workspace= requires a valid non-empty directory path.${NC}" >&2
+        exit 1
+      fi
+      TARGET_DIR="${local_ws}/.agents/skills"
       TARGET_LABEL="Workspace (${TARGET_DIR})"
       shift
       ;;
@@ -132,13 +137,18 @@ while [[ $# -gt 0 ]]; do
       TARGET_LABEL="Workspace (${TARGET_DIR})"
       ;;
     -t=*|--target=*)
-      TARGET_DIR="${1#*=}"
+      local_target="${1#*=}"
+      if [[ -z "$local_target" || "$local_target" =~ ^- ]]; then
+        echo -e "${RED}Error: --target= requires a valid non-empty directory path.${NC}" >&2
+        exit 1
+      fi
+      TARGET_DIR="$local_target"
       TARGET_LABEL="Custom (${TARGET_DIR})"
       shift
       ;;
     -t|--target)
-      if [[ -z "${2:-}" ]]; then
-        echo -e "${RED}Error: --target requires a directory path.${NC}" >&2
+      if [[ -z "${2:-}" || "$2" =~ ^- ]]; then
+        echo -e "${RED}Error: --target requires a valid non-empty directory path.${NC}" >&2
         exit 1
       fi
       TARGET_DIR="$2"
@@ -197,7 +207,7 @@ echo ""
 
 # Ensure target directory exists
 if [[ "$DRY_RUN" == false ]]; then
-  mkdir -p "$TARGET_DIR"
+  mkdir -p -- "$TARGET_DIR"
 fi
 
 SUCCESS_COUNT=0
@@ -208,7 +218,7 @@ for skill in "${SELECTED_SKILLS[@]}"; do
   # Validate skill identifier to prevent directory traversal and option injection attacks
   if [[ ! "$skill" =~ ^[a-zA-Z0-9_-]+$ ]]; then
     echo -e "❌ ${RED}Invalid skill name '${skill}': names must strictly contain alphanumeric characters, hyphens, and underscores.${NC}" >&2
-    ((ERROR_COUNT++))
+    ((++ERROR_COUNT))
     continue
   fi
 
@@ -217,25 +227,23 @@ for skill in "${SELECTED_SKILLS[@]}"; do
 
   if [[ ! -d "$SRC" || ! -f "${SRC}/SKILL.md" ]]; then
     echo -e "❌ ${RED}Skill '${skill}' not found in ${SKILLS_DIR}${NC}"
-    ((ERROR_COUNT++))
+    ((++ERROR_COUNT))
     continue
   fi
 
   # Check if destination already exists
+  BACKUP=""
+  NEED_REPLACE=false
   if [[ -L "$DEST" ]]; then
     CURRENT_LINK="$(readlink "$DEST" || true)"
-    if [[ "$INSTALL_MODE" == "symlink" && "$CURRENT_LINK" == "$SRC" ]]; then
-      if [[ "$FORCE" == false ]]; then
-        echo -e "⏩ ${CYAN}${skill}${NC}: Already linked to repository (Up-to-date)"
-        ((SKIP_COUNT++))
-        continue
-      fi
+    if [[ "$INSTALL_MODE" == "symlink" && "$CURRENT_LINK" == "$SRC" && "$FORCE" == false ]]; then
+      echo -e "⏩ ${CYAN}${skill}${NC}: Already linked to repository (Up-to-date)"
+      ((++SKIP_COUNT))
+      continue
     fi
 
     if [[ "$FORCE" == true ]]; then
-      if [[ "$DRY_RUN" == false ]]; then
-        rm "$DEST"
-      fi
+      NEED_REPLACE=true
       if [[ "$CURRENT_LINK" == "$SRC" && "$INSTALL_MODE" == "copy" ]]; then
         echo -e "🔄 ${YELLOW}${skill}${NC}: Replacing existing symlink with copy..."
       else
@@ -243,59 +251,95 @@ for skill in "${SELECTED_SKILLS[@]}"; do
       fi
     else
       echo -e "⚠️  ${YELLOW}${skill}${NC}: Symlink already exists -> ${CURRENT_LINK} (Use --force to overwrite)"
-      ((SKIP_COUNT++))
+      ((++SKIP_COUNT))
       continue
     fi
   elif [[ -d "$DEST" ]]; then
     if [[ "$FORCE" == true ]]; then
-      BACKUP="${DEST}.backup.$(date +%Y%m%d%H%M%S)_$$"
-      echo -e "📦 ${YELLOW}${skill}${NC}: Existing directory detected. Backing up to $(basename "$BACKUP")..."
-      if [[ "$DRY_RUN" == false ]]; then
-        mv "$DEST" "$BACKUP"
+      if [[ "$DRY_RUN" == true ]]; then
+        BACKUP="${DEST}.backup.$(date +%Y%m%d%H%M%S)_$$"
+      else
+        BACKUP="$(mktemp -d "${DEST}.backup.XXXXXXXX")"
+        rmdir -- "$BACKUP"
       fi
+      echo -e "📦 ${YELLOW}${skill}${NC}: Existing directory detected. Backing up to $(basename "$BACKUP")..."
+      NEED_REPLACE=true
     else
       echo -e "⚠️  ${YELLOW}${skill}${NC}: Existing directory found at target. (Use --force to backup and overwrite)"
-      ((SKIP_COUNT++))
+      ((++SKIP_COUNT))
       continue
     fi
   elif [[ -e "$DEST" ]]; then
     if [[ "$FORCE" == true ]]; then
-      if [[ "$DRY_RUN" == false ]]; then
-        rm -rf "$DEST"
-      fi
+      NEED_REPLACE=true
     else
       echo -e "⚠️  ${YELLOW}${skill}${NC}: File already exists at target. (Use --force to overwrite)"
-      ((SKIP_COUNT++))
+      ((++SKIP_COUNT))
       continue
     fi
   fi
 
-  # Perform installation
-  if [[ "$INSTALL_MODE" == "symlink" ]]; then
-    if [[ "$DRY_RUN" == true ]]; then
+  # Perform installation with staging so failures never destroy an existing target
+  if [[ "$DRY_RUN" == true ]]; then
+    if [[ "$INSTALL_MODE" == "symlink" ]]; then
       echo -e "🔗 [DRY-RUN] Would symlink: ${DEST} -> ${SRC}"
-      ((SUCCESS_COUNT++))
     else
-      if ln -s "$SRC" "$DEST"; then
-        echo -e "✅ ${GREEN}${skill}${NC}: Successfully symlinked -> ${SRC}"
-        ((SUCCESS_COUNT++))
+      echo -e "📋 [DRY-RUN] Would copy: ${SRC} -> ${DEST}"
+    fi
+    ((++SUCCESS_COUNT))
+    continue
+  fi
+
+  if [[ "$INSTALL_MODE" == "symlink" ]]; then
+    TMP_LINK="$(mktemp -u "${TARGET_DIR}/.${skill}.link.XXXXXXXX")"
+    if ! ln -s -- "$SRC" "$TMP_LINK"; then
+      echo -e "❌ ${RED}${skill}${NC}: Failed to create symlink at ${DEST}" >&2
+      ((++ERROR_COUNT))
+      continue
+    fi
+    if [[ "$NEED_REPLACE" == true ]]; then
+      if [[ -n "$BACKUP" ]]; then
+        mv -- "$DEST" "$BACKUP"
       else
-        echo -e "❌ ${RED}${skill}${NC}: Failed to create symlink at ${DEST}" >&2
-        ((ERROR_COUNT++))
+        rm -f -- "$DEST"
       fi
     fi
-  else
-    if [[ "$DRY_RUN" == true ]]; then
-      echo -e "📋 [DRY-RUN] Would copy: ${SRC} -> ${DEST}"
-      ((SUCCESS_COUNT++))
+    if mv -- "$TMP_LINK" "$DEST"; then
+      echo -e "✅ ${GREEN}${skill}${NC}: Successfully symlinked -> ${SRC}"
+      ((++SUCCESS_COUNT))
     else
-      if cp -R "$SRC" "$DEST"; then
-        echo -e "✅ ${GREEN}${skill}${NC}: Successfully copied to ${DEST}"
-        ((SUCCESS_COUNT++))
-      else
-        echo -e "❌ ${RED}${skill}${NC}: Failed to copy to ${DEST}" >&2
-        ((ERROR_COUNT++))
+      rm -f -- "$TMP_LINK"
+      if [[ -n "$BACKUP" && -d "$BACKUP" && ! -e "$DEST" ]]; then
+        mv -- "$BACKUP" "$DEST"
       fi
+      echo -e "❌ ${RED}${skill}${NC}: Failed to create symlink at ${DEST}" >&2
+      ((++ERROR_COUNT))
+    fi
+  else
+    STAGE_DIR="$(mktemp -d "${TARGET_DIR}/.${skill}.stage.XXXXXXXX")"
+    if ! cp -R -- "${SRC}/." "${STAGE_DIR}/"; then
+      rm -rf -- "$STAGE_DIR"
+      echo -e "❌ ${RED}${skill}${NC}: Failed to copy to ${DEST}" >&2
+      ((++ERROR_COUNT))
+      continue
+    fi
+    if [[ "$NEED_REPLACE" == true ]]; then
+      if [[ -n "$BACKUP" ]]; then
+        mv -- "$DEST" "$BACKUP"
+      else
+        rm -f -- "$DEST"
+      fi
+    fi
+    if mv -- "$STAGE_DIR" "$DEST"; then
+      echo -e "✅ ${GREEN}${skill}${NC}: Successfully copied to ${DEST}"
+      ((++SUCCESS_COUNT))
+    else
+      rm -rf -- "$STAGE_DIR"
+      if [[ -n "$BACKUP" && -d "$BACKUP" && ! -e "$DEST" ]]; then
+        mv -- "$BACKUP" "$DEST"
+      fi
+      echo -e "❌ ${RED}${skill}${NC}: Failed to copy to ${DEST}" >&2
+      ((++ERROR_COUNT))
     fi
   fi
 done

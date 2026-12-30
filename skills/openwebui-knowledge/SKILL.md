@@ -45,7 +45,9 @@ Open WebUI authentication requires two settings:
 2. **`OPENWEBUI_API_KEY`**: Bearer API token generated in Open WebUI:
    - Navigate to: **Settings > Account > API Keys > Create New Key**.
 
-The CLI helper script automatically loads these from environment variables, a local `.env` file, or CLI flags (`--url` and `--api-key`):
+3. **`OPENWEBUI_TIMEOUT`**: Optional request timeout in seconds (Default: `60`).
+
+The CLI helper script automatically loads these from environment variables, `~/.env`, or CLI flags (`--url`, `--timeout`, `--json`, and `--api-key`). Prefer `OPENWEBUI_API_KEY` over `--api-key`, since CLI arguments are visible in process listings.
 
 ```bash
 export OPENWEBUI_URL="http://localhost:3000"
@@ -95,7 +97,7 @@ Retrieve grounded document excerpts using Open WebUI's vector RAG pipeline:
 ```
 
 ### 4. Upload Files & Documents
-Upload local markdown, text, or source code files directly into a knowledge base:
+Upload local markdown, text, or source code files directly into a knowledge base (never upload `.env` files, private keys, or credentials):
 ```bash
 # Upload a local file (uploads to /api/v1/files/ and links to knowledge collection)
 ./skills/openwebui-knowledge/scripts/openwebui_kb.py upload <KNOWLEDGE_ID> ./README.md

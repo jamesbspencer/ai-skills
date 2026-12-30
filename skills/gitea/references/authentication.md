@@ -1,284 +1,77 @@
-# Gitea Authentication Guide
+# `gt` CLI Authentication & Environment
 
-This document covers all authentication methods for `tea`, including multi-instance management and environment variables.
+`gt` (`gitea-cli`) stores instance accounts in `hosts.yml` and tokens either in the system keyring (`gitea-cli:HOST[/PATH]`) or in a private file (`--credential-store file`). Run `gt config path` to inspect configuration file locations.
 
-## Quick Setup
+## Login Methods
 
-The fastest way to add a login:
-
-```bash
-# Token-based (recommended)
-tea logins add --name myinstance --url https://gitea.example.com --token YOUR_TOKEN
-
-# OAuth2 (browser-based, simpler)
-tea logins add --name myinstance --url https://gitea.example.com --oauth
-```
-
-## Authentication Methods
-
-### 1. Application Token (Recommended)
-
-Generate a token in Gitea web UI: **Settings > Applications > Generate New Token**.
-
-Required token scopes depend on operations:
-- **read/write:issue** - Issues, comments
-- **read/write:repository** - Repos, branches, releases
-- **read/write:user** - User profile, notifications
-- **read/write:organization** - Org management
-- **read/write:admin** - Admin operations
+### Personal Access Token (recommended for automation)
 
 ```bash
-tea logins add \
-  --name work-gitea \
-  --url https://gitea.company.com \
-  --token ghp_xxxxxxxxxxxxxxxxxxxx \
-  --scopes "read:issue,write:issue,read:repository,write:repository"
+printf '%s\n' "$GITEA_TOKEN" | gt auth login --host https://git.example.com --with-token
 ```
 
-### 2. OAuth2 (Browser Flow)
-
-Opens a browser for authentication. Simpler but may not work on headless systems.
+For self-signed TLS certificates (prefer trusting a custom CA in production; `--insecure` disables TLS verification and exposes tokens to MITM attacks):
 
 ```bash
-tea logins add --name myinstance --url https://gitea.example.com --oauth
+printf '%s\n' "$GITEA_TOKEN" | gt auth login --host https://git.example.com --insecure --with-token
 ```
 
-Custom OAuth client:
-```bash
-tea logins add \
-  --name myinstance \
-  --url https://gitea.example.com \
-  --oauth \
-  --client-id your-client-id \
-  --redirect-url http://localhost:8080/callback
-```
-
-Refresh an expired OAuth token:
-```bash
-tea logins oauth-refresh myinstance
-```
-
-### 3. Basic Auth (Username/Password)
-
-Tea creates a token from credentials automatically.
+To store tokens in a private file instead of the system keyring (useful in headless containers):
 
 ```bash
-tea logins add \
-  --name myinstance \
-  --url https://gitea.example.com \
-  --user myuser \
-  --password mypassword
+printf '%s\n' "$GITEA_TOKEN" | gt auth login --host https://git.example.com --credential-store file --with-token
 ```
 
-With 2FA/OTP:
-```bash
-tea logins add \
-  --name myinstance \
-  --url https://gitea.example.com \
-  --user myuser \
-  --password mypassword \
-  --otp 123456
-```
-
-### 4. SSH Key Authentication
+### OAuth (interactive browser)
 
 ```bash
-# Specify key file
-tea logins add \
-  --name myinstance \
-  --url https://gitea.example.com \
-  --token YOUR_TOKEN \
-  --ssh-key ~/.ssh/id_ed25519
-
-# Use ssh-agent
-tea logins add \
-  --name myinstance \
-  --url https://gitea.example.com \
-  --token YOUR_TOKEN \
-  --ssh-agent-key "SHA256:xxxxx"
-
-# SSH certificate
-tea logins add \
-  --name myinstance \
-  --url https://gitea.example.com \
-  --token YOUR_TOKEN \
-  --ssh-agent-principal myuser
+gt auth login --host https://git.example.com --oauth
+gt auth login --host https://git.example.com --oauth --scopes "read:repository,write:issue"
 ```
 
-## All `tea logins add` Flags
+### SSH Key / Agent Signing
 
-| Flag | Alias | Env Var | Description |
-|------|-------|---------|-------------|
-| `--name` | `-n` | | Login name (for reference) |
-| `--url` | `-u` | `$GITEA_SERVER_URL` | Server URL (default: `https://gitea.com`) |
-| `--token` | `-t` | `$GITEA_SERVER_TOKEN` | Access token |
-| `--user` | | `$GITEA_SERVER_USER` | Username for basic auth |
-| `--password` | `--pwd` | `$GITEA_SERVER_PASSWORD` | Password for basic auth |
-| `--otp` | | `$GITEA_SERVER_OTP` | OTP/2FA token |
-| `--scopes` | | `$GITEA_SCOPES` | Token scopes (comma-separated) |
-| `--ssh-key` | `-s` | | SSH private key path |
-| `--ssh-agent-key` | `-a` | | SSH pubkey fingerprint (needs ssh-agent) |
-| `--ssh-agent-principal` | `-c` | | SSH certificate principal |
-| `--insecure` | `-i` | | Skip TLS certificate verification |
-| `--no-version-check` | `--nv` | | Skip Gitea version check |
-| `--oauth` | `-o` | | Use OAuth2 browser flow |
-| `--client-id` | | | Custom OAuth2 client ID |
-| `--redirect-url` | | | Custom OAuth2 redirect URL |
-| `--git-credentials` | `--helper`, `-j` | | Register tea as a git credential helper for this login's URL |
+```bash
+gt auth login --host https://git.example.com --ssh-key ~/.ssh/id_ed25519
+gt auth login --host https://git.example.com --ssh-agent-key <fingerprint>
+```
+
+## Configure Git Credential Helper
+
+Configure Git to use `gt` for HTTPS clone/fetch/push authentication:
+
+```bash
+gt auth setup-git
+```
+
+## Managing Accounts & Instances
+
+```bash
+gt auth status                              # inspect configured accounts & validity
+gt auth switch --host https://git.example.com --user <username>
+gt auth refresh --host https://git.example.com
+gt auth token --host https://git.example.com   # prints raw token; avoid in logged agent output
+gt auth logout --host https://git.example.com --user <username>
+```
 
 ## Environment Variables
 
-Set these to avoid passing flags repeatedly:
+| Variable | Purpose |
+|---|---|
+| `GITEA_TOKEN` | Access token used instead of stored credentials for the selected host |
+| `GITEA_CLI_HOST` / `GITEA_INSTANCE_URL` | Target Gitea instance URL (overrides `default_host`) |
+| `GITEA_INSTANCE_INSECURE` | Skip TLS verification when `true` (with `GITEA_TOKEN`) |
+| `GITEA_INSTANCE_SSH_HOST` | SSH host identifying the instance's remotes (with `GITEA_TOKEN`) |
+| `GITEA_CLI_USER` | Account name on the selected instance (like `--user`) |
+| `GITEA_CLI_REPO` | Repository as `OWNER/REPO`, `HOST/OWNER/REPO`, or URL (like `-R/--repo`) |
+| `GITEA_CLI_CONFIG_DIR` | Configuration directory override |
+| `GITEA_CLI_DATA_DIR` | Data directory override (extensions, etc.) |
+| `GITEA_CLI_ERROR_FORMAT` | Error output format on stderr: `text` or `json` |
+
+## Diagnostics
 
 ```bash
-export GITEA_SERVER_URL="https://gitea.example.com"
-export GITEA_SERVER_TOKEN="your-token-here"
+gt doctor
+gt doctor -R owner/repo
+gt doctor --jq '.checks[] | select(.status == "failed")'
 ```
-
-| Variable | Description |
-|----------|-------------|
-| `GITEA_SERVER_URL` | Default server URL |
-| `GITEA_SERVER_TOKEN` | Default access token |
-| `GITEA_SERVER_USER` | Default username |
-| `GITEA_SERVER_PASSWORD` | Default password |
-| `GITEA_SERVER_OTP` | Default OTP token |
-| `GITEA_SCOPES` | Default token scopes |
-| `XDG_CONFIG_HOME` | Config directory (default: `~/.config`) |
-
-## Configuration File
-
-Location: `$XDG_CONFIG_HOME/tea/config.yml` (typically `~/.config/tea/config.yml`).
-Legacy fallback: `~/.tea/tea.yml`.
-
-### Structure
-
-```yaml
-logins:
-  - name: "work"
-    url: "https://gitea.company.com"
-    token: "your_token"
-    default: true
-    ssh_host: "git.company.com"
-    ssh_key: "/path/to/key"
-    insecure: false
-    user: "username"
-    created: 1234567890
-
-  - name: "personal"
-    url: "https://gitea.example.com"
-    token: "other_token"
-    default: false
-    user: "myuser"
-
-preferences:
-  editor: false
-  flag_defaults:
-    remote: "upstream"
-```
-
-## Multi-Instance Management
-
-### Setting up multiple Gitea instances
-
-```bash
-# Add work instance
-tea logins add --name work --url https://gitea.company.com --token TOKEN1
-
-# Add personal instance
-tea logins add --name personal --url https://gitea.example.com --token TOKEN2
-
-# Add open-source instance (gitea.com)
-tea logins add --name oss --url https://gitea.com --token TOKEN3
-```
-
-### Switching between instances
-
-```bash
-# Set default login
-tea logins default work
-
-# Use specific login for a command
-tea repos ls --login personal
-
-# List all configured logins
-tea logins ls
-```
-
-### Context-based auto-detection
-
-When inside a git repository, `tea` checks git remotes against configured login URLs. If a remote matches a login, that login is used automatically.
-
-```bash
-# Use a specific remote for detection
-tea issues ls --remote upstream
-
-# Override with explicit repo
-tea issues ls --login work --repo myorg/myrepo
-```
-
-### Preferences
-
-Configure default behavior in `config.yml`:
-
-```yaml
-preferences:
-  editor: false          # true = open external editor for multiline input
-  flag_defaults:
-    remote: "upstream"   # prefer 'upstream' remote for auto-detection
-```
-
-## Verifying Authentication
-
-```bash
-# Check current user
-tea whoami
-
-# List logins with details
-tea logins ls --output yaml
-
-# Test API access
-tea api /user
-```
-
-## Self-Signed Certificates
-
-For Gitea instances with self-signed TLS certificates:
-
-```bash
-tea logins add --name internal --url https://gitea.internal --token TOKEN --insecure
-```
-
-## Git Credential Helper
-
-`tea logins add --git-credentials` registers tea so `git push` / `git clone` over HTTPS use the stored token. For logins added without that flag:
-
-```bash
-tea logins helper setup
-```
-
-## Logout
-
-```bash
-tea logout myinstance    # login name is required
-```
-
-## Troubleshooting Authentication
-
-### "401 Unauthorized"
-- Token may be expired or revoked
-- Regenerate in Gitea web UI: Settings > Applications
-- Update with `tea logins edit`
-
-### "403 Forbidden"
-- Token lacks required scopes
-- Regenerate with broader scopes
-
-### OAuth token expired
-```bash
-tea logins oauth-refresh myinstance
-```
-
-### Wrong instance detected
-- Check `git remote -v` output
-- Use `--login name` to force a specific instance
-- Set `preferences.flag_defaults.remote` in config

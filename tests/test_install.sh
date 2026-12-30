@@ -15,12 +15,12 @@ assert_eq() {
   local expected="$1"
   local actual="$2"
   local msg="$3"
-  ((TOTAL_TESTS++))
+  ((++TOTAL_TESTS))
   if [[ "$expected" == "$actual" ]]; then
     echo "  ✅ PASS: $msg"
   else
     echo "  ❌ FAIL: $msg (Expected '$expected', got '$actual')"
-    ((FAILED_TESTS++))
+    ((++FAILED_TESTS))
   fi
 }
 
@@ -28,12 +28,12 @@ assert_match() {
   local pattern="$1"
   local content="$2"
   local msg="$3"
-  ((TOTAL_TESTS++))
+  ((++TOTAL_TESTS))
   if echo "$content" | grep -qE "$pattern"; then
     echo "  ✅ PASS: $msg"
   else
     echo "  ❌ FAIL: $msg (Output did not match pattern '$pattern')"
-    ((FAILED_TESTS++))
+    ((++FAILED_TESTS))
   fi
 }
 
@@ -46,7 +46,8 @@ assert_match "AI Skills Installer" "$output" "--help displays usage banner"
 # 2. Test --list
 output=$("$INSTALL_SCRIPT" --list)
 assert_match "code-review" "$output" "--list lists code-review"
-assert_match "commit-and-push" "$output" "--list lists commit-and-push"
+assert_match "cpr" "$output" "--list lists cpr"
+assert_match "gitea" "$output" "--list lists gitea"
 assert_match "openwebui-knowledge" "$output" "--list lists openwebui-knowledge"
 
 # 3. Test Path Traversal Protection
@@ -76,7 +77,7 @@ TMP_WS=$(mktemp -d)
   "$INSTALL_SCRIPT" --workspace code-review >/dev/null
 )
 assert_eq true "$([[ -L "${TMP_WS}/.agents/skills/code-review" ]] && echo true || echo false)" "Installs code-review in workspace"
-assert_eq false "$([[ -e "${TMP_WS}/.agents/skills/commit-and-push" ]] && echo true || echo false)" "Does not install unrequested skills in workspace"
+assert_eq false "$([[ -e "${TMP_WS}/.agents/skills/cpr" ]] && echo true || echo false)" "Does not install unrequested skills in workspace"
 rm -rf "$TMP_WS"
 
 # 7. Test --copy with --force replaces symlink with copy
@@ -114,9 +115,23 @@ assert_match "not found in" "$output" "Logs error on non-existent skill"
 TMP_ALL=$(mktemp -d)
 output=$("$INSTALL_SCRIPT" --target "$TMP_ALL")
 assert_eq true "$([[ -L "${TMP_ALL}/code-review" ]] && echo true || echo false)" "Default install links code-review"
-assert_eq true "$([[ -L "${TMP_ALL}/commit-and-push" ]] && echo true || echo false)" "Default install links commit-and-push"
+assert_eq true "$([[ -L "${TMP_ALL}/cpr" ]] && echo true || echo false)" "Default install links cpr"
+assert_eq true "$([[ -L "${TMP_ALL}/gitea" ]] && echo true || echo false)" "Default install links gitea"
 assert_eq true "$([[ -L "${TMP_ALL}/openwebui-knowledge" ]] && echo true || echo false)" "Default install links openwebui-knowledge"
 rm -rf "$TMP_ALL"
+
+# 13. Test empty --target= and --workspace= rejection
+set +e
+"$INSTALL_SCRIPT" --target= code-review >/dev/null 2>&1
+exit_code=$?
+set -e
+assert_eq 1 "$exit_code" "Rejects empty --target="
+
+set +e
+"$INSTALL_SCRIPT" --workspace= code-review >/dev/null 2>&1
+exit_code=$?
+set -e
+assert_eq 1 "$exit_code" "Rejects empty --workspace="
 
 echo ""
 echo "test_install.sh finished: $((TOTAL_TESTS - FAILED_TESTS))/${TOTAL_TESTS} passed."

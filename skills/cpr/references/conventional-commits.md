@@ -20,7 +20,7 @@ A structured guide for formatting commit messages according to the Conventional 
 |---|---|---|
 | `feat` | A new feature, service, or substantial capability | `feat(api): add endpoint for skill registration` |
 | `fix` | A bug fix or error correction | `fix(scanner): ignore deleted files in status porcelain check` |
-| `docs` | Documentation additions or updates only | `docs(readme): add commit-and-push to skill catalog` |
+| `docs` | Documentation additions or updates only | `docs(readme): add cpr to skill catalog` |
 | `chore` | Maintenance tasks, tooling changes, dependency bumps | `chore(gitignore): ignore local environment override files` |
 | `refactor` | Code restructuring without feature addition or bug fix | `refactor(auth): extract token parser into standalone helper` |
 | `perf` | Code changes that improve runtime performance | `perf(diff): cache git diff output across audit steps` |
@@ -90,12 +90,12 @@ when scanning multi-line git diff additions.
 
 ### Chore / Documentation Commit
 ```text
-docs(catalog): register commit-and-push workflow skill
+docs(catalog): register cpr workflow skill
 
 Update repository catalog and documentation to include the new pre-commit
 audit and publishing skill.
 
-- Catalog: add commit-and-push entry to README.md
+- Catalog: add cpr entry to README.md
 - Specification: add SKILL.md and automated PII scanner script
 - References: add conventional commits and PII remediation guides
 ```

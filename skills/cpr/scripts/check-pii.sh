@@ -5,10 +5,41 @@
 
 set -euo pipefail
 
+if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  echo "Error: Not inside a git repository." >&2
+  exit 1
+fi
+
 EXIT_CODE=0
 
+TOKEN_REGEX='(sk-[a-zA-Z0-9_-]{20,}|gh[pousr]_[a-zA-Z0-9]{20,}|github_pat_[a-zA-Z0-9_]{20,}|glpat-[a-zA-Z0-9_-]{20,}|AKIA[0-9A-Z]{16}|xox[baprs]-[a-zA-Z0-9-]{10,}|eyJ[a-zA-Z0-9_-]{10,}\.eyJ[a-zA-Z0-9_-]{10,})'
+PASSWORD_REGEX='^[[:space:]]*(password|secret|token|api_key|auth_token)[[:space:]]*[:=][[:space:]]*['"'"'"][^'"'"'"]{8,}['"'"'"]'
+PASSWORD_PLACEHOLDER_REGEX='[:=][[:space:]]*['"'"'"](\$\{[^}]+\}|<[^>]+>|your_[a-zA-Z0-9_-]+|example|changeme|placeholder)['"'"'"][[:space:]]*$'
+
+redact_tokens() {
+  sed -E 's/(sk-[a-zA-Z0-9_-]{4}|gh[pousr]_[a-zA-Z0-9]{4}|github_pat_[a-zA-Z0-9_]{4}|glpat-[a-zA-Z0-9_-]{4}|AKIA[0-9A-Z]{4}|xox[baprs]-[a-zA-Z0-9-]{4}|eyJ[a-zA-Z0-9_-]{4})[a-zA-Z0-9_.-]+/\1***REDACTED***/g'
+}
+
+redact_passwords() {
+  sed -E "s/([:=][[:space:]]*['\"])[^'\"]+(['\"])/\1***REDACTED***\2/g"
+}
+
+is_valid_public_ipv4() {
+  local ip="$1"
+  local o1 o2 o3 o4
+  IFS='.' read -r o1 o2 o3 o4 <<< "$ip"
+  # Validate each octet is 0..255
+  for o in "$o1" "$o2" "$o3" "$o4"; do
+    [[ "$o" =~ ^[0-9]+$ ]] && (( 10#$o >= 0 && 10#$o <= 255 )) || return 1
+  done
+  # Skip local, private, CGNAT, and RFC 5737 documentation ranges
+  if [[ "$ip" =~ ^(127\.|0\.0\.0\.0$|10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[0-1])\.|100\.(6[4-9]|[7-9][0-9]|1[0-1][0-9]|12[0-7])\.|192\.0\.2\.|198\.51\.100\.|203\.0\.113\.) ]]; then
+    return 1
+  fi
+  return 0
+}
+
 echo "=== [1/4] Checking for sensitive files in git status ==="
-# Check for forbidden files that should never be tracked
 SENSITIVE_FILE_PATTERNS=(
   "\.env$"
   "\.env\..+"
@@ -23,67 +54,76 @@ SENSITIVE_FILE_PATTERNS=(
   "\.agents/mcp_config\.json$"
 )
 
-while IFS= read -r line; do
-  [[ -z "$line" ]] && continue
-  status="${line:0:2}"
-  file="${line:3}"
-  # Ignore files that are deleted / untracked from git index (e.g. D  or  D)
+while IFS= read -r -d '' entry; do
+  [[ -z "$entry" ]] && continue
+  status="${entry:0:2}"
+  file="${entry:3}"
+
+  # For renames/copies in porcelain -z, the next NUL-delimited entry is the original path; consume it
+  if [[ "$status" == R* || "$status" == C* ]]; then
+    IFS= read -r -d '' _old_path || true
+  fi
+
+  # Ignore deleted files
   if [[ "$status" =~ ^D[[:space:]]|[[:space:]]D ]]; then
     continue
   fi
 
-  # Allow .env.example
-  if [[ "$file" == *".env.example"* ]]; then
+  # Allow exact basename .env.example only
+  if [[ "$(basename "$file")" == ".env.example" ]]; then
     continue
   fi
 
   for pattern in "${SENSITIVE_FILE_PATTERNS[@]}"; do
-    if echo "$file" | grep -qE "$pattern"; then
+    if [[ "$file" =~ $pattern ]]; then
       echo "❌ [ALERT] Potentially sensitive file detected in git status: $file"
       EXIT_CODE=1
+      break
     fi
   done
-done < <(git status --porcelain)
+done < <(git status --porcelain -z)
 
 echo "=== [2/4] Scanning git diff for secrets and credentials ==="
-# Look for tokens, secret keys, passwords, and private keys in diff additions
-DIFF_CONTENT=$(git diff -U0 HEAD 2>/dev/null || git diff -U0)
+if git rev-parse --verify HEAD >/dev/null 2>&1; then
+  DIFF_CONTENT=$(git diff -U0 HEAD)
+else
+  DIFF_CONTENT=$({ git diff --cached -U0; git diff -U0; })
+fi
 
+ADDED_LINES=""
 if [[ -n "$DIFF_CONTENT" ]]; then
-  # Check for private keys
-  if echo "$DIFF_CONTENT" | grep -E "^\+[[:space:]]*-----BEGIN [A-Z ]*PRIVATE KEY-----" >/dev/null; then
+  ADDED_LINES=$(printf '%s\n' "$DIFF_CONTENT" | grep -E '^\+[^+]' | sed 's/^+//' || true)
+fi
+
+if [[ -n "$ADDED_LINES" ]]; then
+  if printf '%s\n' "$ADDED_LINES" | grep -qE '^[[:space:]]*-----BEGIN [A-Z ]*PRIVATE KEY-----'; then
     echo "❌ [ALERT] Private key block detected in diff!"
     EXIT_CODE=1
   fi
 
-  # Check for hardcoded API keys / tokens (generic patterns)
-  SUSPICIOUS_TOKENS=$(echo "$DIFF_CONTENT" | grep -E "^\+.*(sk-[a-zA-Z0-9]{20,}|ghp_[a-zA-Z0-9]{20,}|glpat-[a-zA-Z0-9]{20,}|eyJ[a-zA-Z0-9_-]{10,}\.eyJ[a-zA-Z0-9_-]{10,})" || true)
+  SUSPICIOUS_TOKENS=$(printf '%s\n' "$ADDED_LINES" | grep -E "$TOKEN_REGEX" || true)
   if [[ -n "$SUSPICIOUS_TOKENS" ]]; then
     echo "❌ [ALERT] Apparent secret token / JWT detected in diff:"
-    echo "$SUSPICIOUS_TOKENS"
+    printf '%s\n' "$SUSPICIOUS_TOKENS" | redact_tokens
     EXIT_CODE=1
   fi
 
-  # Check for hardcoded plaintext passwords in yaml/env/json
-  SUSPICIOUS_PASSWORDS=$(echo "$DIFF_CONTENT" | grep -iE "^\+[[:space:]]*(password|secret|token|api_key|auth_token)[[:space:]]*[:=][[:space:]]*['\"][^'\"]{8,}['\"]" | grep -vE '(\$\{|<.*>|example|changeme|placeholder)' || true)
+  SUSPICIOUS_PASSWORDS=$(printf '%s\n' "$ADDED_LINES" | grep -iE "$PASSWORD_REGEX" | grep -viE "$PASSWORD_PLACEHOLDER_REGEX" || true)
   if [[ -n "$SUSPICIOUS_PASSWORDS" ]]; then
     echo "❌ [ALERT] Hardcoded password/secret literal detected in diff:"
-    echo "$SUSPICIOUS_PASSWORDS"
+    printf '%s\n' "$SUSPICIOUS_PASSWORDS" | redact_passwords
     EXIT_CODE=1
   fi
 fi
 
 echo "=== [3/4] Scanning git diff for potential Public IPv4 addresses ==="
-if [[ -n "$DIFF_CONTENT" ]]; then
-  # Match IPv4 addresses added in diff
-  IP_CANDIDATES=$(echo "$DIFF_CONTENT" | grep -oE "^\+.*[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}" | grep -oE "[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}" || true)
+if [[ -n "$ADDED_LINES" ]]; then
+  IP_CANDIDATES=$(printf '%s\n' "$ADDED_LINES" | grep -oE '\b[0-9]{1,3}(\.[0-9]{1,3}){3}\b' || true)
   for ip in $IP_CANDIDATES; do
-    # Skip standard local/private/doc CIDRs: 127.0.0.1, 0.0.0.0, 10.x, 192.168.x, 172.16-31.x, CGNAT (100.64-127.x), RFC 5737 doc blocks
-    if echo "$ip" | grep -qE "^(127\.|0\.0\.0\.0|10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[0-1])\.|100\.(6[4-9]|[7-9][0-9]|1[0-1][0-9]|12[0-7])\.|192\.0\.2\.|198\.51\.100\.|203\.0\.113\.)"; then
-      continue
+    if is_valid_public_ipv4 "$ip"; then
+      echo "⚠️ [WARN] Potential public IP address found in added lines: $ip"
+      EXIT_CODE=1
     fi
-    echo "⚠️ [WARN] Potential public IP address found in added lines: $ip"
-    EXIT_CODE=1
   done
 fi
 
@@ -91,7 +131,26 @@ echo "=== [4/4] Scanning untracked files ==="
 UNTRACKED=$(git ls-files --others --exclude-standard)
 if [[ -n "$UNTRACKED" ]]; then
   echo "ℹ️ Untracked files to inspect before committing:"
-  echo "$UNTRACKED"
+  printf '%s\n' "$UNTRACKED"
+  while IFS= read -r -d '' ufile; do
+    [[ -f "$ufile" ]] || continue
+    if grep -IqE '^[[:space:]]*-----BEGIN [A-Z ]*PRIVATE KEY-----' "$ufile" 2>/dev/null; then
+      echo "❌ [ALERT] Private key block detected in untracked file: $ufile"
+      EXIT_CODE=1
+    fi
+    UTOKENS=$(grep -InE "$TOKEN_REGEX" "$ufile" 2>/dev/null || true)
+    if [[ -n "$UTOKENS" ]]; then
+      echo "❌ [ALERT] Apparent secret token / JWT detected in untracked file: $ufile"
+      printf '%s\n' "$UTOKENS" | redact_tokens
+      EXIT_CODE=1
+    fi
+    UPASS=$(grep -IinE "$PASSWORD_REGEX" "$ufile" 2>/dev/null | grep -viE "$PASSWORD_PLACEHOLDER_REGEX" || true)
+    if [[ -n "$UPASS" ]]; then
+      echo "❌ [ALERT] Hardcoded password/secret literal detected in untracked file: $ufile"
+      printf '%s\n' "$UPASS" | redact_passwords
+      EXIT_CODE=1
+    fi
+  done < <(git ls-files --others --exclude-standard -z)
 fi
 
 if [[ $EXIT_CODE -eq 0 ]]; then
