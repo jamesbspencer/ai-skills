@@ -1,13 +1,10 @@
 ---
 name: repo-audit
 description: >-
-  Whole-repo audit in four modes: standard quality and bloat audit, `shortcut:`
-  (and legacy `ponytail:`) debt ledger, visual HTML architecture deepening
-  report (explicit request only), or focused security audit (fail-open
-  defaults, differential triage, optional static analysis). Use when
-  asked to "audit this codebase", "find bloat", "shortcut debt", "ponytail
-  debt", "architecture review", "deepening opportunities", "security audit",
-  or "insecure defaults".
+  Read-only whole-repo audit: quality/bloat, `shortcut:`/`ponytail:` debt
+  ledger, visual HTML architecture deepening report (explicit request only), or
+  focused security audit (fail-open defaults). Use when auditing an entire
+  codebase for bloat, debt, architecture, or security.
 license: MIT
 ---
 

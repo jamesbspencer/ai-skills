@@ -1,11 +1,9 @@
 ---
 name: cpr
 description: >-
-  Commit, push, and PR workflow: pre-commit PII/secrets auditing, documentation
-  synchronization, verification-before-completion gate, conventional commits,
-  branch-disposition finishing menu, remote push, and GitHub (`gh`) or Gitea
-  (`gt`) Pull Request creation or update. Use whenever committing, pushing,
-  finishing a branch, or opening/updating a PR for code or documentation changes.
+  Commit, push, and PR workflow (`gh`/`gt`): PII/secrets audit, doc sync,
+  verification gate, conventional commits, and branch disposition. Use when
+  committing, pushing, finishing a branch, or opening/updating a PR.
 version: 2.2.0
 author: Antigravity
 license: MIT

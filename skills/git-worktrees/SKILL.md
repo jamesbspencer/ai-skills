@@ -1,10 +1,9 @@
 ---
 name: git-worktrees
 description: >-
-  Creates, verifies, and cleans up isolated Git worktrees for parallel feature
-  development or subagent tasks without polluting the main working tree. Use
-  when the user asks to work in a worktree, isolate a branch, run parallel
-  branches/agents safely, or clean up finished worktrees.
+  Create, verify, and clean up isolated Git worktrees for parallel branches or
+  subagent tasks. Use when isolating work in a worktree or removing finished
+  worktrees.
 ---
 
 # Git Worktrees

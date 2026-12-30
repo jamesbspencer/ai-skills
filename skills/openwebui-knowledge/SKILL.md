@@ -1,11 +1,9 @@
 ---
 name: openwebui-knowledge
 description: >-
-  Connect to Open WebUI's Knowledge Base (RAG) system to query, search, create,
-  upload, and manage persistent documents and knowledge collections. Use this
-  skill when the user wants to search Open WebUI knowledge bases, ingest documentation
-  or code into Open WebUI, list knowledge collections, or query stored domain knowledge
-  (distinct from Open WebUI personalization memory).
+  Query, create, upload, and manage Open WebUI Knowledge Base (RAG) collections
+  and documents (distinct from personalization memory). Use when searching or
+  ingesting docs into Open WebUI.
 version: 1.0.0
 author: Antigravity
 license: MIT

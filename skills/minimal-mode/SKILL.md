@@ -1,12 +1,9 @@
 ---
 name: minimal-mode
 description: >-
-  Enforces lazy senior dev mode: the smallest complete change that solves the
-  task and a concise reply a busy human understands in one read. Use on any
-  coding task (writing, fixing, refactoring, reviewing, choosing dependencies)
-  or when the user says "minimal mode", "ponytail", "be lazy", "simplest
-  solution", "yagni", or complains about over-engineering or bloat. Supports
-  levels: lite, full (default), ultra.
+  Smallest complete change, surgical edits, and terse output with auto-clarity
+  (`lite`/`full`/`ultra`). Use on coding tasks or when asked for "minimal mode",
+  "ponytail", "yagni", or to reduce bloat/over-engineering.
 license: MIT
 ---
 

@@ -1,12 +1,10 @@
 ---
 name: plan
 description: >-
-  End-to-end planning and intake workflow: triages incoming issues, aligns on
-  requirements via grilling (design-tree interview) and domain modeling,
-  synthesizes a spec with confirmed test seams, and breaks work into
-  tracer-bullet vertical-slice tickets with blocking edges. Use when the user
-  wants to triage issues/backlog, grill or stress-test a plan/decision, design
-  a change, or break work into tickets.
+  End-to-end planning workflow: triage issues, align via design-tree grilling
+  and domain modeling, synthesize a spec with test seams, and split into
+  tracer-bullet tickets. Use when triaging a backlog, grilling a plan, designing
+  a change, or creating tickets.
 ---
 
 # Plan (Align → Spec → Tickets)

@@ -1,12 +1,11 @@
 ---
 name: archify
 description: >-
-  Use when visualizing requirements, Mermaid, or code as standalone interactive HTML/SVG diagrams
-  (architecture, workflow, sequence, dataflow, lifecycle/state, ERD, class, tree, timeline, or
-  waterfall), guided Story decks/video, or Excalidraw/PPTX exports. Delegates to an external
-  tt-a1i/archify install (requires Node >= 18). By default, uses offer mode for Explainers: answer
-  in text first and briefly offer a one-page Explainer at most once per conversation for complex
-  structured answers; generate only on request or opt-in ([archify explainer: on-demand|proactive|always-on]).
+  Visualize requirements, Mermaid, or code as standalone interactive HTML/SVG
+  diagrams, Story decks/video, or Excalidraw/PPTX exports via external
+  tt-a1i/archify (Node >= 18). Use when generating diagrams or Explainers
+  (default `offer` mode once for complex answers; respects
+  `[archify explainer: on-demand|proactive|always-on]`).
 license: Apache-2.0
 metadata:
   wrapper_for: "tt-a1i/archify"

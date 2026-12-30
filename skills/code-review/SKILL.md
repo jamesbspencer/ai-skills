@@ -1,14 +1,10 @@
 ---
 name: code-review
 description: >-
-  Orchestrates an iterative parallel multi-agent code review using specialized
-  read-only subagents (Security & Auth, Correctness & Concurrency, Architecture,
-  Standards & Fowler code smells, Performance, Documentation & Test Coverage,
-  plus optional Spec Fidelity), automatically remediating Critical, High,
-  Medium, and all documentation issues in a loop until convergence or up to 5
-  iterations. Use this skill when the user asks for a code review, multi-agent
-  code review, deep code review, security/architecture audit, PR review, or
-  pre-merge verification across any repository or language.
+  Iterative multi-agent review and auto-remediation loop for diffs, PRs, and
+  targeted changes (Security, Correctness,
+  Architecture/Performance/Standards/Lean, Docs, Tests, optional Spec Fidelity).
+  Use when reviewing a diff, PR, or pre-merge changes.
 version: 1.2.0
 author: Antigravity
 license: MIT

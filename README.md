@@ -186,10 +186,10 @@ Use the bundled [`install.sh`](./install.sh) script to quickly symlink or copy s
 ## ✍️ Authoring Guidelines & Best Practices
 
 1. **Be Specific in Descriptions**:
-   - Write trigger descriptions in the third person: *"Use this skill when the user asks to..."*
+   - Write concise third-person trigger descriptions (*"Use when..."*) with **one trigger per distinct branch**.
    - Avoid generic phrases like *"Helps with code"*. Specify exact actions, file types, or commands that should activate the skill.
 2. **Embrace Progressive Disclosure**:
-   - Keep `SKILL.md` concise (~100–200 lines).
+   - Keep `SKILL.md` concise (≤ 200 lines).
    - Move exhaustive API references, long logs, or data tables into `references/`.
 3. **Deterministic Scripts Over Hallucinated Commands**:
    - Encapsulate complex or sensitive multi-step shell commands inside executable scripts in `scripts/`.
