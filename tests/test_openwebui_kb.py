@@ -353,6 +353,87 @@ class TestOpenWebUIKB(unittest.TestCase):
             parsed = json.loads(fake_out.getvalue())
             self.assertEqual(parsed["file_id"], "file-json-1")
 
+    def test_load_env_filters_keys_and_preserves_existing(self):
+        with tempfile.TemporaryDirectory() as tmp_home:
+            env_file = Path(tmp_home) / ".env"
+            env_file.write_text(
+                'export OPENWEBUI_URL="https://ow.example.com"\n'
+                "OPENWEBUI_API_KEY='from-file'\n"
+                "UNRELATED_KEY=should-not-load\n",
+                encoding="utf-8",
+            )
+            env_file.chmod(0o600)
+            with patch.object(openwebui_kb.Path, "home", return_value=Path(tmp_home)):
+                with patch.dict(os.environ, {"OPENWEBUI_API_KEY": "already-set"}, clear=True):
+                    openwebui_kb._load_env()
+                    self.assertEqual(os.environ.get("OPENWEBUI_URL"), "https://ow.example.com")
+                    self.assertEqual(os.environ.get("OPENWEBUI_API_KEY"), "already-set")
+                    self.assertNotIn("UNRELATED_KEY", os.environ)
+
+    @patch("openwebui_kb._opener.open")
+    def test_attach_file_failure_reports_orphan(self, mock_urlopen):
+        mock_urlopen.side_effect = openwebui_kb.urllib.error.URLError("connection refused")
+        with patch("sys.stderr", new=io.StringIO()) as fake_err:
+            with self.assertRaises(SystemExit):
+                openwebui_kb._attach_file(self.base_url, self.api_key, "kb-101", "file-orphan-1", 10)
+            self.assertIn("file-orphan-1", fake_err.getvalue())
+
+    def test_update_rejects_empty_name(self):
+        parser = openwebui_kb.build_parser()
+        for bad_name in ("", "   "):
+            with self.subTest(name=bad_name):
+                args = parser.parse_args([
+                    "--url", self.base_url,
+                    "--api-key", self.api_key,
+                    "update", "kb-101",
+                    "--name", bad_name,
+                ])
+                with self.assertRaises(SystemExit):
+                    args.func(args)
+
+    def test_query_rejects_non_positive_k(self):
+        parser = openwebui_kb.build_parser()
+        args = parser.parse_args([
+            "--url", self.base_url,
+            "--api-key", self.api_key,
+            "query", "kb-101", "hello", "-k", "0",
+        ])
+        with self.assertRaises(SystemExit):
+            args.func(args)
+
+    @patch("openwebui_kb._opener.open")
+    def test_query_empty_results(self, mock_urlopen):
+        mock_resp = MagicMock()
+        mock_resp.read.return_value = json.dumps({"documents": [[]]}).encode("utf-8")
+        mock_urlopen.return_value.__enter__.return_value = mock_resp
+        parser = openwebui_kb.build_parser()
+        args = parser.parse_args([
+            "--url", self.base_url,
+            "--api-key", self.api_key,
+            "query", "kb-101", "nothing",
+        ])
+        with patch("sys.stdout", new=io.StringIO()) as fake_out:
+            args.func(args)
+            self.assertIn("No matching documents found", fake_out.getvalue())
+
+    def test_upload_enforces_max_file_size(self):
+        with tempfile.NamedTemporaryFile("wb", suffix=".txt", delete=False) as f:
+            f.write(b"x" * 16)
+            temp_path = f.name
+        try:
+            parser = openwebui_kb.build_parser()
+            args = parser.parse_args([
+                "--url", self.base_url,
+                "--api-key", self.api_key,
+                "upload", "kb-101",
+                temp_path,
+            ])
+            with patch.object(openwebui_kb, "MAX_FILE_SIZE_BYTES", 8):
+                with self.assertRaises(SystemExit):
+                    args.func(args)
+        finally:
+            os.remove(temp_path)
+
 
 if __name__ == "__main__":
     unittest.main()

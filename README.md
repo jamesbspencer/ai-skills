@@ -85,7 +85,7 @@ ai-skills/
 | Skill Name | Description | Docs |
 |---|---|---|
 | [`minimal-mode`](./skills/minimal-mode/SKILL.md) | Lazy senior dev mode (`lite`/`full`/`ultra`): smallest complete change that solves the task without cutting validation, security, or tests *(renamed from `ponytail`)* | [Guide](./docs/minimal-mode.md) |
-| [`repo-audit`](./skills/repo-audit/SKILL.md) | One-shot read-only repo auditing across 3 modes: standard quality & bloat audit (`ponytail-audit`), `shortcut:` debt ledger (`ponytail-debt`), and visual HTML architecture deepening report (`improve-codebase-architecture`) | [Guide](./docs/repo-audit.md) |
+| [`repo-audit`](./skills/repo-audit/SKILL.md) | One-shot repo auditing (no source code changes) across 3 modes: standard quality & bloat audit (`ponytail-audit`, Markdown report), `shortcut:` debt ledger (`ponytail-debt`, Markdown report), and visual HTML architecture deepening report (`improve-codebase-architecture`) | [Guide](./docs/repo-audit.md) |
 
 > *Tip: Keep this catalog updated as you migrate, vendor, or create new skills.*
 

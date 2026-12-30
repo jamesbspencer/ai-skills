@@ -333,7 +333,10 @@ def cmd_update(args: argparse.Namespace) -> None:
     base_url, api_key, timeout = _get_config(args)
     clean_id = _validate_id(args.id, "Knowledge Base ID")
     payload = {}
-    if args.name:
+    if args.name is not None:
+        if not args.name.strip():
+            print("Error: --name cannot be empty.", file=sys.stderr)
+            sys.exit(1)
         payload["name"] = args.name
     if args.description is not None:
         payload["description"] = args.description

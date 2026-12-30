@@ -202,63 +202,9 @@ git push -u origin <branch-name>
 
 ## 🔀 Phase 6: Create or Update Pull Request (PR)
 
-When pushing from a non-default branch (e.g., `feature/<slug>`), detect the host from `git remote -v` (preferring `upstream` over `origin` when both exist) and use `gh` for GitHub or `gt` (`gitea-cli` v2.x; see [`skills/gitea/SKILL.md`](../gitea/SKILL.md)) for Gitea.
+When pushing from a non-default branch (e.g., `feature/<slug>`), detect the host from `git remote -v` (preferring `upstream` over `origin` when both exist) and use `gh` (GitHub) or `gt` (`gitea-cli` v2.x; see [`skills/gitea/SKILL.md`](../gitea/SKILL.md)).
 
-### PR Body Template
-
-Keep prose brief and use `GLOSSARY.md` terms if present. Always pass PR bodies via a single-quoted heredoc (`<<'EOF'`) or `--body-file -` so `$VAR` and backticks are never expanded by the shell:
-
-```markdown
-## Summary
-<Smallest view that makes the change clear: Mermaid diagram, diff-sketch, call tree, file tree, or pseudocode>
-
-## Evidence
-- **Before:** <failing test run, output, or screenshot>
-- **After:** <passing test run, output, or screenshot>
-
-## Merge Danger
-**Door:** <one-way or two-way>
-**Blast Radius:** <one-word scope, e.g. low | isolated | auth | api | schema>
-<Optional brief note on rollback safety or ramifications>
-```
-
-### GitHub (`gh`)
-
-1. Check for an existing open PR: `gh pr view --json number,title,state,url 2>/dev/null || true`
-2. Create a new PR (omit `--base` to use the repo's default branch, or pass `--base <default>`):
-   ```bash
-   gh pr create --head "$(git branch --show-current)" \
-     --title "<type>(<scope>): <concise summary>" \
-     --body-file - <<'EOF'
-   <PR body using the template above>
-   EOF
-   ```
-3. Update an existing open PR:
-   ```bash
-   gh pr edit <number> --title "<updated title>" --body-file - <<'EOF'
-   <updated PR body using the template above>
-   EOF
-   ```
-   > **Note:** If `gh pr edit` fails with a GraphQL `Projects (classic)` deprecation error, fall back to:
-   > `gh api -X PATCH repos/<owner>/<repo>/pulls/<number> -f title="..." -f body="..."`
-
-### Gitea (`gt`)
-
-1. Check for an existing open PR: `gt pr view --json number,title,state,url 2>/dev/null || true`
-2. Create a new PR (omit `--base` to use the repo's default branch, or pass `--base <default>`):
-   ```bash
-   gt pr create --head "$(git branch --show-current)" \
-     --title "<type>(<scope>): <concise summary>" \
-     --body-file - <<'EOF'
-   <PR body using the template above>
-   EOF
-   ```
-3. Update an existing open PR:
-   ```bash
-   gt pr edit <number> --title "<updated title>" --body-file - <<'EOF'
-   <updated PR body using the template above>
-   EOF
-   ```
+Follow [references/pr-workflow.md](references/pr-workflow.md) for the PR body template (`Summary`, `Evidence`, `Merge Danger`) and exact `gh` / `gt` create-or-update commands.
 
 ### Skip When Pushing Directly to Default Branch
 If committing directly to `main`/`master` (where branch protection is not enabled and no feature branch was requested), skip Phase 6 and report the commit SHA and status.

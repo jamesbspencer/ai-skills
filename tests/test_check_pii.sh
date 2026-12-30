@@ -147,6 +147,48 @@ code=$?
 set -e
 assert_eq 1 "$code" "Flags public IPv4 address"
 
+# 7. Flags public IPv4 in untracked file
+R6="$(make_repo)"
+echo "clean" > "${R6}/README.md"
+git -C "$R6" add README.md
+git -C "$R6" commit -qm "init"
+PUB_IP_1="1.1.""1.1"
+echo "server=${PUB_IP_1}" > "${R6}/untracked.txt"
+set +e
+out=$(cd "$R6" && bash "$SCANNER" 2>&1)
+code=$?
+set -e
+assert_eq 1 "$code" "Flags public IPv4 inside untracked file"
+assert_match "untracked\.txt.*${PUB_IP_1}" "$out" "Reports untracked file public IPv4"
+
+# 8. Scans added lines that start with '+' (e.g. '++token')
+R7="$(make_repo)"
+echo "clean" > "${R7}/diff.txt"
+git -C "$R7" add diff.txt
+git -C "$R7" commit -qm "init"
+PUB_IP_2="8.8.""4.4"
+echo "++${PUB_IP_2}" >> "${R7}/diff.txt"
+set +e
+out=$(cd "$R7" && bash "$SCANNER" 2>&1)
+code=$?
+set -e
+assert_eq 1 "$code" "Scans added line starting with '+'"
+assert_match "8\.8\.4\.4" "$out" "Reports public IPv4 on added line starting with '+'"
+
+# 9. Scans added lines that start with '++ ' (unified diff '+++ ')
+R8="$(make_repo)"
+echo "clean" > "${R8}/diff2.txt"
+git -C "$R8" add diff2.txt
+git -C "$R8" commit -qm "init"
+PUB_IP_3="9.9.""9.9"
+echo "++ ${PUB_IP_3}" >> "${R8}/diff2.txt"
+set +e
+out=$(cd "$R8" && bash "$SCANNER" 2>&1)
+code=$?
+set -e
+assert_eq 1 "$code" "Scans added line starting with '++ '"
+assert_match "9\.9\.9\.9" "$out" "Reports public IPv4 on added line starting with '++ '"
+
 echo ""
 echo "test_check_pii.sh finished: $((TOTAL_TESTS - FAILED_TESTS))/${TOTAL_TESTS} passed."
 

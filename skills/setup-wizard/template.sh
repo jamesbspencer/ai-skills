@@ -181,7 +181,14 @@ write_env() {
   _TMP_ENV=$(mktemp "${dir}/.env.XXXXXX")
   chmod 0600 "$_TMP_ENV"
   if [[ -f "$ENV_FILE" ]]; then
-    grep -vE "^${key}=" "$ENV_FILE" > "$_TMP_ENV" || true
+    local grep_rc=0
+    grep -vE "^${key}=" "$ENV_FILE" > "$_TMP_ENV" || grep_rc=$?
+    if (( grep_rc > 1 )); then
+      rm -f -- "$_TMP_ENV"
+      _TMP_ENV=""
+      warn "failed to read $ENV_FILE; leaving it unchanged"
+      return 1
+    fi
   fi
   printf "%s='%s'\n" "$key" "${value//\'/$sq}" >> "$_TMP_ENV"
   mv -f -- "$_TMP_ENV" "$ENV_FILE"

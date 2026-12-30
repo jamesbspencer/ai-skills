@@ -30,4 +30,4 @@ End with `<N> markers, <M> with no trigger.` Nothing found: `No shortcut debt. C
 
 ## Boundaries
 
-Reads and reports only, changes nothing. To persist it, ask and it writes the ledger to a file (e.g. `SHORTCUT-DEBT.md`). One-shot.
+Reads source code only and changes no repository files unless asked. Always write the ledger as a Markdown report (e.g. `shortcut-debt-report.md` in the agent artifact directory, `<tmpdir>/shortcut-debt-report.md` if no artifact directory exists, or a repo path such as `SHORTCUT-DEBT.md` when the user asks to save it in the repository), then reply with the link and summary counts. One-shot.

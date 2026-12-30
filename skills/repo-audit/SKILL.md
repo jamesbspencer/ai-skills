@@ -11,7 +11,7 @@ license: MIT
 
 # Repo Audit
 
-Whole-repo auditing with three modes. Pick the mode that matches the request (default: **Standard Audit**). The scan and report phases are read-only; Mode 2 writes a file only if asked, and Mode 3 writes an HTML report to `<tmpdir>` (plus optional `GLOSSARY.md`/ADR updates during grilling).
+Whole-repo auditing with three modes. Pick the mode that matches the request (default: **Standard Audit**). The scan is read-only and changes no source code: Modes 1 and 2 always write a Markdown report (as an artifact in the agent artifact directory, or to a user-specified file/repo path when requested), and Mode 3 writes an HTML report to `<tmpdir>` (plus optional `GLOSSARY.md`/ADR updates during grilling).
 
 | Mode | Trigger | Reference |
 |---|---|---|
@@ -83,7 +83,9 @@ End with:
 
 Nothing found: `What this repo does:`, then `Healthy. Nothing to fix.` and one line on what you checked.
 
-One-shot report, changes no code.
+**Always write a Markdown report:** Save the full formatted report as a Markdown artifact (e.g. `repo-audit-report.md` in the agent artifact directory, or a repo path only if the user explicitly asks to save it in the repository). If your runtime has no artifact directory, write it to `<tmpdir>/repo-audit-report.md` (via `mktemp`). In your reply, link to the saved report and include a brief summary (`Verdict:` and top findings to fix first) rather than duplicating the entire file.
+
+One-shot report, changes no source code.
 
 ---
 

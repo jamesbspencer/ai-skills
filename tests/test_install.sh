@@ -72,7 +72,15 @@ ACTUAL_SKILL_COUNT=$(find "${REPO_ROOT}/skills" -mindepth 1 -maxdepth 1 -type d 
 assert_eq "$ACTUAL_SKILL_COUNT" "${#EXPECTED_SKILLS[@]}" "EXPECTED_SKILLS count matches skills/ directory count"
 
 TEMP_DIRS=()
+TEMP_FILES=()
+CREATED_PYCACHE=""
 cleanup_temp_dirs() {
+  for f in "${TEMP_FILES[@]+"${TEMP_FILES[@]}"}"; do
+    rm -f -- "$f"
+  done
+  if [[ -n "$CREATED_PYCACHE" && -d "$CREATED_PYCACHE" ]]; then
+    rmdir -- "$CREATED_PYCACHE" 2>/dev/null || true
+  fi
   for d in "${TEMP_DIRS[@]+"${TEMP_DIRS[@]}"}"; do
     rm -rf -- "$d"
   done
@@ -230,6 +238,36 @@ ln -s "${REPO_ROOT}/skills/removed-skill" "${SPACE_TARGET}/removed-skill"
 "$INSTALL_SCRIPT" --target "$SPACE_TARGET" code-review >/dev/null
 assert_eq false "$([[ -L "${SPACE_TARGET}/removed-skill" ]] && echo true || echo false)" "Prunes dangling repo symlink in path with spaces"
 assert_eq "${REPO_ROOT}/skills/code-review" "$(readlink "${SPACE_TARGET}/code-review")" "Installs symlink in path with spaces"
+
+# 17. Test --force --dry-run on existing symlink uses dry-run wording
+output=$("$INSTALL_SCRIPT" --target "$TMP_TARGET" --force --dry-run code-review | sed -E "s/${ESC}\[[0-9;]*m//g")
+assert_match "\[DRY-RUN\] Would replace existing symlink" "$output" "--force --dry-run reports planned symlink replacement"
+
+# 18. Test --copy strips __pycache__ and .pyc files
+TMP_COPY_PY=$(mktemp -d)
+TEMP_DIRS+=("$TMP_COPY_PY")
+PYCACHE_DIR="${REPO_ROOT}/skills/openwebui-knowledge/scripts/__pycache__"
+if [[ ! -d "$PYCACHE_DIR" ]]; then
+  mkdir -p "$PYCACHE_DIR"
+  CREATED_PYCACHE="$PYCACHE_DIR"
+fi
+STALE_PYC="${PYCACHE_DIR}/stale.pyc"
+LOOSE_PYC="${REPO_ROOT}/skills/openwebui-knowledge/scripts/loose.pyc"
+TEMP_FILES+=("$STALE_PYC" "$LOOSE_PYC")
+touch "$STALE_PYC" "$LOOSE_PYC"
+"$INSTALL_SCRIPT" --target "$TMP_COPY_PY" --copy openwebui-knowledge >/dev/null
+rm -f -- "$STALE_PYC" "$LOOSE_PYC"
+if [[ -n "$CREATED_PYCACHE" ]]; then
+  rmdir -- "$CREATED_PYCACHE" 2>/dev/null || true
+  CREATED_PYCACHE=""
+fi
+assert_eq false "$([[ -e "${TMP_COPY_PY}/openwebui-knowledge/scripts/__pycache__" ]] && echo true || echo false)" "--copy strips __pycache__ directories"
+assert_eq false "$([[ -e "${TMP_COPY_PY}/openwebui-knowledge/scripts/loose.pyc" ]] && echo true || echo false)" "--copy strips standalone .pyc files"
+
+# 19. Test --workspace with non-existent path containing slash creates target dir
+TMP_NEW_WS="${TMP_PRUNE}/new-ws-project"
+"$INSTALL_SCRIPT" --workspace "$TMP_NEW_WS" code-review >/dev/null
+assert_eq true "$([[ -L "${TMP_NEW_WS}/.agents/skills/code-review" ]] && echo true || echo false)" "--workspace creates non-existent path containing slash"
 
 echo ""
 echo "test_install.sh finished: $((TOTAL_TESTS - FAILED_TESTS))/${TOTAL_TESTS} passed."

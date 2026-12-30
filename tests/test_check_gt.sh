@@ -81,6 +81,19 @@ code=$?
 set -e
 assert_eq 3 "$code" "Returns exit 3 when outside git repo"
 
+# 5. Multi-line gt --version prints first line instead of 'unknown'
+cat > "${TMP_DIR}/bin/gt" <<'EOF'
+#!/usr/bin/env bash
+case "${1:-}" in
+  --version) printf 'gt version 2.3.0\nextra line 1\nextra line 2\n' ;;
+  auth) echo "Logged in" ;;
+  doctor) exit 0 ;;
+esac
+EOF
+chmod +x "${TMP_DIR}/bin/gt"
+ver_out=$(cd "$REPO_ROOT" && PATH="${TMP_DIR}/bin:/usr/bin:/bin" bash "$CHECK_GT" 2>&1)
+assert_eq true "$(echo "$ver_out" | grep -q 'gt version 2.3.0' && echo true || echo false)" "Captures first line of multi-line gt --version"
+
 echo ""
 echo "test_check_gt.sh finished: $((TOTAL_TESTS - FAILED_TESTS))/${TOTAL_TESTS} passed."
 

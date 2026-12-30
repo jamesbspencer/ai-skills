@@ -92,7 +92,11 @@ fi
 
 ADDED_LINES=""
 if [[ -n "$DIFF_CONTENT" ]]; then
-  ADDED_LINES=$(printf '%s\n' "$DIFF_CONTENT" | grep -E '^\+[^+]' | sed 's/^+//' || true)
+  ADDED_LINES=$(printf '%s\n' "$DIFF_CONTENT" | awk '
+    /^diff --git / { in_hunk = 0; next }
+    /^@@ /         { in_hunk = 1; next }
+    in_hunk && /^\+/ { print substr($0, 2) }
+  ' || true)
 fi
 
 if [[ -n "$ADDED_LINES" ]]; then
@@ -134,22 +138,29 @@ if [[ -n "$UNTRACKED" ]]; then
   printf '%s\n' "$UNTRACKED"
   while IFS= read -r -d '' ufile; do
     [[ -f "$ufile" ]] || continue
-    if grep -IqE '^[[:space:]]*-----BEGIN [A-Z ]*PRIVATE KEY-----' "$ufile" 2>/dev/null; then
+    if grep -IqE '^[[:space:]]*-----BEGIN [A-Z ]*PRIVATE KEY-----' -- "$ufile" 2>/dev/null; then
       echo "❌ [ALERT] Private key block detected in untracked file: $ufile"
       EXIT_CODE=1
     fi
-    UTOKENS=$(grep -InE "$TOKEN_REGEX" "$ufile" 2>/dev/null || true)
+    UTOKENS=$(grep -InE "$TOKEN_REGEX" -- "$ufile" 2>/dev/null || true)
     if [[ -n "$UTOKENS" ]]; then
       echo "❌ [ALERT] Apparent secret token / JWT detected in untracked file: $ufile"
       printf '%s\n' "$UTOKENS" | redact_tokens
       EXIT_CODE=1
     fi
-    UPASS=$(grep -IinE "$PASSWORD_REGEX" "$ufile" 2>/dev/null | grep -viE "$PASSWORD_PLACEHOLDER_REGEX" || true)
+    UPASS=$(grep -IinE "$PASSWORD_REGEX" -- "$ufile" 2>/dev/null | grep -viE "$PASSWORD_PLACEHOLDER_REGEX" || true)
     if [[ -n "$UPASS" ]]; then
       echo "❌ [ALERT] Hardcoded password/secret literal detected in untracked file: $ufile"
       printf '%s\n' "$UPASS" | redact_passwords
       EXIT_CODE=1
     fi
+    UIPS=$(grep -IoE '\b[0-9]{1,3}(\.[0-9]{1,3}){3}\b' -- "$ufile" 2>/dev/null || true)
+    for ip in $UIPS; do
+      if is_valid_public_ipv4 "$ip"; then
+        echo "⚠️ [WARN] Potential public IP address found in untracked file '$ufile': $ip"
+        EXIT_CODE=1
+      fi
+    done
   done < <(git ls-files --others --exclude-standard -z)
 fi
 

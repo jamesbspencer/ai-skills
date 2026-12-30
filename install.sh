@@ -129,7 +129,7 @@ while [[ $# -gt 0 ]]; do
       shift
       ;;
     -w|--workspace)
-      if [[ -n "${2:-}" && ! "$2" =~ ^- && -d "$2" ]]; then
+      if [[ -n "${2:-}" && ! "$2" =~ ^- && ( -d "$2" || "$2" == */* ) ]]; then
         TARGET_DIR="$2/.agents/skills"
         shift 2
       else
@@ -254,7 +254,13 @@ for skill in "${SELECTED_SKILLS[@]}"; do
       fi
     elif [[ "$FORCE" == true ]]; then
       NEED_REPLACE=true
-      if [[ "$CURRENT_LINK" == "$SRC" && "$INSTALL_MODE" == "copy" ]]; then
+      if [[ "$DRY_RUN" == true ]]; then
+        if [[ "$CURRENT_LINK" == "$SRC" && "$INSTALL_MODE" == "copy" ]]; then
+          echo -e "🔄 ${YELLOW}${skill}${NC}: [DRY-RUN] Would replace existing symlink with copy"
+        else
+          echo -e "🔄 ${YELLOW}${skill}${NC}: [DRY-RUN] Would replace existing symlink (currently pointing to ${CURRENT_LINK})"
+        fi
+      elif [[ "$CURRENT_LINK" == "$SRC" && "$INSTALL_MODE" == "copy" ]]; then
         echo -e "🔄 ${YELLOW}${skill}${NC}: Replacing existing symlink with copy..."
       else
         echo -e "🔄 ${YELLOW}${skill}${NC}: Replaced existing symlink (was pointing to ${CURRENT_LINK})"
@@ -330,6 +336,13 @@ for skill in "${SELECTED_SKILLS[@]}"; do
     if ! cp -R -- "${SRC}/." "${STAGE_DIR}/"; then
       rm -rf -- "$STAGE_DIR"
       echo -e "❌ ${RED}${skill}${NC}: Failed to copy to ${DEST}" >&2
+      ((++ERROR_COUNT))
+      continue
+    fi
+    if ! find "$STAGE_DIR" -name "__pycache__" -type d -exec rm -rf -- {} + || \
+       ! find "$STAGE_DIR" -name "*.py[cod]" -type f -exec rm -f -- {} +; then
+      rm -rf -- "$STAGE_DIR"
+      echo -e "❌ ${RED}${skill}${NC}: Failed to strip Python bytecode caches from ${DEST}" >&2
       ((++ERROR_COUNT))
       continue
     fi

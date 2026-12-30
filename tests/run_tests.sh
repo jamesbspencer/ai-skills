@@ -19,6 +19,8 @@ bash "${TESTS_DIR}/test_check_pii.sh"
 echo ""
 bash "${TESTS_DIR}/test_check_gt.sh"
 echo ""
+bash "${TESTS_DIR}/test_templates.sh"
+echo ""
 python3 -m unittest "${TESTS_DIR}/test_openwebui_kb.py"
 
 echo ""

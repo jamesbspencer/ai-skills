@@ -8,17 +8,17 @@
 
 ## What does it do?
 
-`repo-audit` is the single whole-repository auditing skill with **three modes**. The scan and report phases are read-only; Mode 2 persists a ledger only if you ask, and Mode 3 writes an HTML report to `<tmpdir>` (plus optional `GLOSSARY.md`/ADR updates during grilling):
+`repo-audit` is the single whole-repository auditing skill with **three modes**. The scan is read-only and changes no source code: Modes 1 and 2 always write a Markdown report (to the agent artifact directory, `<tmpdir>`, or a requested repo path), and Mode 3 writes an HTML report to `<tmpdir>` (plus optional `GLOSSARY.md`/ADR updates during grilling):
 
 | Mode | Trigger | Output |
 |---|---|---|
-| **Standard Audit** *(default)* | *"audit this codebase"*, *"review the whole repo"*, *"find bloat"*, *"what can I delete?"* | Plain-English ranked report (Bug, Risk, Scale, Missing test, Speed, Lean) |
-| **Shortcut Debt Ledger** | *"list the shortcuts"*, *"what did we defer?"*, *"shortcut debt"*, *"ponytail debt"* | Grouped ledger of `shortcut:` / `ponytail:` comments with `no-trigger` rot flags |
+| **Standard Audit** *(default)* | *"audit this codebase"*, *"review the whole repo"*, *"find bloat"*, *"what can I delete?"* | Markdown report (`repo-audit-report.md`): plain-English ranked findings (Bug, Risk, Scale, Missing test, Speed, Lean) |
+| **Shortcut Debt Ledger** | *"list the shortcuts"*, *"what did we defer?"*, *"shortcut debt"*, *"ponytail debt"* | Markdown report (`shortcut-debt-report.md`): grouped ledger of `shortcut:` / `ponytail:` comments with `no-trigger` rot flags |
 | **Architecture Deepening** *(explicit request only)* | *"architecture review"*, *"deepening opportunities"*, visual HTML report | Self-contained HTML report with before/after diagrams + grilling loop |
 
 ### Mode 1: Standard Audit *(default)*
 
-`repo-audit` performs a **one-shot, read-only quality and bloat audit** of a folder, package, or entire repository—written like a senior developer who just inherited it and will be paged when it breaks.
+`repo-audit` performs a **one-shot quality and bloat audit** (no source code changes) of a folder, package, or entire repository—written like a senior developer who just inherited it and will be paged when it breaks.
 
 It maps the repo first (README, deploy/build configs, dependencies, entry points, tests, and **expected load**), traces main data flows end to end, and inspects six ranked categories:
 
@@ -31,11 +31,11 @@ It maps the repo first (README, deploy/build configs, dependencies, entry points
 
 Every finding requires a **concrete failure case** (no vague worries or style taste), respects documented `shortcut:` comments unless expected load already crosses them, and is presented in plain English across three groups: **Must fix**, **Should fix**, and **Nice to have** (numbered 1–20, each with *What this is*, *Problem*, *Fix*, and *If we skip it*). It ends with a one-line `Verdict`, estimated `Lean: -N lines, -M dependencies possible`, and `Not checked` coverage notes.
 
-It changes **no code**.
+It always writes the full report to a Markdown file (artifact directory `repo-audit-report.md`, `<tmpdir>` fallback, or a requested repo path) and changes **no source code**.
 
 ### Mode 2: Shortcut Debt Ledger
 
-Scans tracked files via `git grep` (respecting `.gitignore`) for every deliberate `shortcut:` (and legacy `ponytail:`, or user-specified literal) comment, filters out unrelated prose, groups rows by file with `<file>:<line>, <what was simplified>. ceiling: <limit>. upgrade: <trigger>.`, and flags entries missing an upgrade trigger with `no-trigger`. Optional `git blame` attribution; read-only unless you ask to save it to a file.
+Scans tracked files via `git grep` (respecting `.gitignore`) for every deliberate `shortcut:` (and legacy `ponytail:`, or user-specified literal) comment, filters out unrelated prose, groups rows by file with `<file>:<line>, <what was simplified>. ceiling: <limit>. upgrade: <trigger>.`, and flags entries missing an upgrade trigger with `no-trigger`. Optional `git blame` attribution. Always writes the ledger to a Markdown report (artifact directory `shortcut-debt-report.md`, `<tmpdir>` fallback, or a requested repo path such as `SHORTCUT-DEBT.md`) without changing source code.
 
 ### Mode 3: Architecture Deepening
 
@@ -63,7 +63,7 @@ Use `repo-audit` when:
 - Planning a cleanup or stabilization pass before a production launch.
 
 *Do not confuse with [`code-review`](./code-review.md):*
-- Use **`repo-audit`** for one-shot, read-only whole-repo health, bloat, shortcut-debt, or architecture-deepening reports.
+- Use **`repo-audit`** for one-shot whole-repo health, bloat, shortcut-debt, or architecture-deepening reports (no source code changes).
 - Use **`code-review`** for iterative parallel multi-agent review & auto-remediation of diffs/PRs.
 
 ---

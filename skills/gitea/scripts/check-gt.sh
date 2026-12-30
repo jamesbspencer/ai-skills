@@ -13,7 +13,10 @@ status=0
 
 # 1. Check gt installation
 if command -v gt &>/dev/null; then
-    version=$(gt --version 2>/dev/null | head -n 1 || echo "unknown")
+    version_out=$(gt --version 2>/dev/null || true)
+    version_out="${version_out#"${version_out%%[![:space:]]*}"}"
+    version="${version_out%%$'\n'*}"
+    [[ -n "$version" ]] || version="unknown"
     echo -e "${GREEN}[OK]${NC} gt is installed: ${version}"
 else
     echo -e "${RED}[FAIL]${NC} gt (gitea-cli) is not installed"

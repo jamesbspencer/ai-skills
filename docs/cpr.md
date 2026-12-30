@@ -1,7 +1,7 @@
 # `cpr`
 
 > **Skill definition:** [`skills/cpr/SKILL.md`](../skills/cpr/SKILL.md)  
-> **Supporting files:** [`references/conventional-commits.md`](../skills/cpr/references/conventional-commits.md), [`references/pii-remediation.md`](../skills/cpr/references/pii-remediation.md), [`scripts/check-pii.sh`](../skills/cpr/scripts/check-pii.sh)  
+> **Supporting files:** [`references/conventional-commits.md`](../skills/cpr/references/conventional-commits.md), [`references/pii-remediation.md`](../skills/cpr/references/pii-remediation.md), [`references/pr-workflow.md`](../skills/cpr/references/pr-workflow.md), [`scripts/check-pii.sh`](../skills/cpr/scripts/check-pii.sh)  
 > **Origin:** Custom skill with PR template adapted from [`mattpocock/skills`](https://github.com/mattpocock/skills) (MIT, `558baad`; originally inspired by Dex Horthy / Humanlayer [`show-me`](https://github.com/humanlayer/skills/blob/main/plugins/show-me/skills/show-me/SKILL.md))
 
 ---
