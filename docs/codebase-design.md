@@ -36,7 +36,7 @@ Two companion references extend it: `DEEPENING.md` (how to deepen a cluster give
 - **Removes ambiguity in design conversations:** Both humans and AI agents agree on what "shallow," "deep," "seam," and "interface" mean, instead of talking past each other with overloaded words.
 - **Prevents over-abstraction:** The deletion test and the "two adapters = real seam" rule push back against needless pass-through wrappers and speculative interfaces.
 - **Improves testability naturally:** Designing modules around small interfaces with injected dependencies eliminates fragile, implementation-coupled mocks.
-- **Acts as a foundational reference:** Other skills—[`architecture-review`](./architecture-review.md) and [`test-driven-dev`](./test-driven-dev.md)—directly invoke `codebase-design` for its terminology and design-it-twice pattern.
+- **Acts as a foundational reference:** Other skills—[`repo-audit`](./repo-audit.md) (Architecture Deepening mode) and [`test-driven-dev`](./test-driven-dev.md)—directly consult `codebase-design` for its terminology and design-it-twice pattern.
 
 ---
 
@@ -47,7 +47,7 @@ Use `codebase-design` when:
 - Designing a new module's interface from scratch and you want to compare multiple shapes before writing code.
 - Deciding where a seam should live so code is testable without mocking internals.
 - Refactoring a cluster of tiny, pass-through helpers into a single deep module.
-- Running [`architecture-review`](./architecture-review.md) or confirming test seams in [`plan`](./plan.md) / [`test-driven-dev`](./test-driven-dev.md).
+- Running [`repo-audit`](./repo-audit.md) (Architecture Deepening mode) or confirming test seams in [`plan`](./plan.md) / [`test-driven-dev`](./test-driven-dev.md).
 
 ---
 

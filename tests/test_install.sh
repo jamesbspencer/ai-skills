@@ -62,10 +62,8 @@ EXPECTED_SKILLS=(
   setup-wizard
   handoff
   writing-for-agents
-  architecture-review
   minimal-mode
   repo-audit
-  shortcut-debt
 )
 for skill in "${EXPECTED_SKILLS[@]}"; do
   assert_match "(^|[[:space:]])${skill}([[:space:]]|$)" "$output" "--list lists ${skill}"
@@ -151,6 +149,17 @@ TEMP_DIRS+=("$TMP_ALL")
 output=$("$INSTALL_SCRIPT" --target "$TMP_ALL")
 for skill in "${EXPECTED_SKILLS[@]}"; do
   assert_eq true "$([[ -L "${TMP_ALL}/${skill}" ]] && echo true || echo false)" "Default install links ${skill}"
+done
+for ref in shortcut-debt.md architecture-deepening.md HTML-REPORT.md; do
+  assert_eq true "$([[ -f "${TMP_ALL}/repo-audit/references/${ref}" ]] && echo true || echo false)" "repo-audit reference accessible: ${ref}"
+done
+
+# 12b. Test --copy preserves repo-audit references
+TMP_COPY_RA=$(mktemp -d)
+TEMP_DIRS+=("$TMP_COPY_RA")
+"$INSTALL_SCRIPT" --target "$TMP_COPY_RA" --copy repo-audit >/dev/null
+for ref in shortcut-debt.md architecture-deepening.md HTML-REPORT.md; do
+  assert_eq true "$([[ -f "${TMP_COPY_RA}/repo-audit/references/${ref}" ]] && echo true || echo false)" "--copy includes repo-audit reference: ${ref}"
 done
 
 # 13. Test empty --target= and --workspace= rejection

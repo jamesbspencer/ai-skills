@@ -24,7 +24,7 @@ It also enforces hard guardrails—**never cut** validation at trust boundaries,
 shortcut: <the limit>, <when to upgrade>
 ```
 
-(which [`shortcut-debt`](./shortcut-debt.md) later tracks). Every reply closes with one or two lines stating what was skipped/not checked and any risk the user must know.
+(which [`repo-audit`](./repo-audit.md)'s Shortcut Debt mode later tracks). Every reply closes with one or two lines stating what was skipped/not checked and any risk the user must know.
 
 It supports three intensity levels:
 

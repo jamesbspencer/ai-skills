@@ -1,11 +1,22 @@
 # `repo-audit`
 
 > **Skill definition:** [`skills/repo-audit/SKILL.md`](../skills/repo-audit/SKILL.md)  
-> **Origin:** Curated from [`DietrichGebert/ponytail`](https://github.com/DietrichGebert/ponytail) (MIT, `c018488`, `v5.4.0`, renamed from `ponytail-audit`)
+> **Supporting references:** [`shortcut-debt.md`](../skills/repo-audit/references/shortcut-debt.md), [`architecture-deepening.md`](../skills/repo-audit/references/architecture-deepening.md), [`HTML-REPORT.md`](../skills/repo-audit/references/HTML-REPORT.md)  
+> **Origin:** Standard Audit & Shortcut Debt curated from [`DietrichGebert/ponytail`](https://github.com/DietrichGebert/ponytail) (MIT, `c018488`, `v5.4.0`, `ponytail-audit` & `ponytail-debt`). Architecture Deepening mode curated from [`mattpocock/skills`](https://github.com/mattpocock/skills) (MIT, `558baad`, `improve-codebase-architecture`).
 
 ---
 
 ## What does it do?
+
+`repo-audit` is the single whole-repository auditing skill with **three modes**. The scan and report phases are read-only; Mode 2 persists a ledger only if you ask, and Mode 3 writes an HTML report to `<tmpdir>` (plus optional `GLOSSARY.md`/ADR updates during grilling):
+
+| Mode | Trigger | Output |
+|---|---|---|
+| **Standard Audit** *(default)* | *"audit this codebase"*, *"review the whole repo"*, *"find bloat"*, *"what can I delete?"* | Plain-English ranked report (Bug, Risk, Scale, Missing test, Speed, Lean) |
+| **Shortcut Debt Ledger** | *"list the shortcuts"*, *"what did we defer?"*, *"shortcut debt"*, *"ponytail debt"* | Grouped ledger of `shortcut:` / `ponytail:` comments with `no-trigger` rot flags |
+| **Architecture Deepening** *(explicit request only)* | *"architecture review"*, *"deepening opportunities"*, visual HTML report | Self-contained HTML report with before/after diagrams + grilling loop |
+
+### Mode 1: Standard Audit *(default)*
 
 `repo-audit` performs a **one-shot, read-only quality and bloat audit** of a folder, package, or entire repository—written like a senior developer who just inherited it and will be paged when it breaks.
 
@@ -21,6 +32,14 @@ It maps the repo first (README, deploy/build configs, dependencies, entry points
 Every finding requires a **concrete failure case** (no vague worries or style taste), respects documented `shortcut:` comments unless expected load already crosses them, and is presented in plain English across three groups: **Must fix**, **Should fix**, and **Nice to have** (numbered 1–20, each with *What this is*, *Problem*, *Fix*, and *If we skip it*). It ends with a one-line `Verdict`, estimated `Lean: -N lines, -M dependencies possible`, and `Not checked` coverage notes.
 
 It changes **no code**.
+
+### Mode 2: Shortcut Debt Ledger
+
+Scans tracked files via `git grep` (respecting `.gitignore`) for every deliberate `shortcut:` (and legacy `ponytail:`, or user-specified literal) comment, filters out unrelated prose, groups rows by file with `<file>:<line>, <what was simplified>. ceiling: <limit>. upgrade: <trigger>.`, and flags entries missing an upgrade trigger with `no-trigger`. Optional `git blame` attribution; read-only unless you ask to save it to a file.
+
+### Mode 3: Architecture Deepening
+
+Scopes to a named subsystem or recent `git log` hot spots (or top-level modules in non-git/shallow repos), reads `GLOSSARY.md` and `docs/adr/` if present, and dispatches a fresh-context sub-agent to surface shallow-module **deepening opportunities** using [`codebase-design`](./codebase-design.md) vocabulary and the deletion test. Writes a self-contained HTML report via `mktemp` (`architecture-review-XXXXXX.html`) with Tailwind/Mermaid before-and-after diagrams and opens it when requested/supported. After you pick a candidate, it runs a [`grilling`](./grilling.md) + [`domain-modeling`](./domain-modeling.md) loop to design the deepened module inline.
 
 ---
 
@@ -39,11 +58,12 @@ Use `repo-audit` when:
 
 - Inheriting or reviewing an entire repository or major subsystem for the first time.
 - Asking *"audit this codebase"*, *"review the whole repo"*, *"find bloat"*, or *"what can I delete?"*
+- Checking deferred shortcuts (*"list the shortcuts"*, *"shortcut debt"*, *"what did we defer?"*).
+- Surveying a repo for shallow-module deepening opportunities (*"architecture review"*, *"find deepening opportunities"*).
 - Planning a cleanup or stabilization pass before a production launch.
 
-*Do not confuse with [`architecture-review`](./architecture-review.md) or [`code-review`](./code-review.md):*
-- Use **`repo-audit`** for a one-shot, read-only whole-repo health & bloat report.
-- Use **`architecture-review`** for visual HTML deep-module refactoring proposals plus a design grilling loop.
+*Do not confuse with [`code-review`](./code-review.md):*
+- Use **`repo-audit`** for one-shot, read-only whole-repo health, bloat, shortcut-debt, or architecture-deepening reports.
 - Use **`code-review`** for iterative parallel multi-agent review & auto-remediation of diffs/PRs.
 
 ---

@@ -29,7 +29,7 @@ All files are created lazily—only when the first real term or ADR needs to be 
 - **Prevents silent concept drift:** Catches mismatches between what teammates mean, what docs say, and what the code actually enforces *before* bugs get baked into APIs and database schemas.
 - **Improves AI agent accuracy:** A crisp, implementation-free `GLOSSARY.md` gives every future agent session exact domain names for modules, tests, PR descriptions, and tickets.
 - **Keeps ADR folders lean and valuable:** By refusing to log trivial or reversible choices, `docs/adr/` remains high-signal documentation that people actually read.
-- **Composes cleanly with planning and review:** Used directly inside [`plan`](./plan.md) and [`architecture-review`](./architecture-review.md) whenever new concepts emerge or trade-offs are settled.
+- **Composes cleanly with planning and review:** Used directly inside [`plan`](./plan.md) and [`repo-audit`](./repo-audit.md) (Architecture Deepening mode) whenever new concepts emerge or trade-offs are settled.
 
 ---
 

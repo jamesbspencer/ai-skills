@@ -1,6 +1,10 @@
 # HTML Report Format
 
-The architectural review is rendered as a single self-contained HTML file in the OS temp directory. Tailwind and Mermaid both come from CDNs (when reviewing sensitive/private repos, pin exact versions with Subresource Integrity `integrity` + `crossorigin="anonymous"` or substitute inline CSS to avoid unpinned third-party scripts). Mermaid handles graph-shaped diagrams reliably; hand-built divs and inline SVG handle the more editorial visuals (mass diagrams, cross-sections). Mix the two: don't lean on Mermaid for everything, it'll start to look generic.
+The architectural review is rendered as a single self-contained HTML file in the OS temp directory. **Escape all repository-derived text** (`{{repo name}}`, file paths, module names, `GLOSSARY.md` terms, prose, and Mermaid node labels) for HTML (`&`, `<`, `>`, `"`, `'`) before inserting it so untrusted repo metadata cannot inject scripts or markup.
+
+> **Security note on CDNs:** The scaffold below loads Mermaid from jsDelivr for graph-shaped diagrams. When reviewing private, untrusted, or air-gapped repositories, prefer **inline CSS** (no Tailwind Play CDN) and either pin Mermaid to an exact patch version with Subresource Integrity (`integrity="sha384-..." crossorigin="anonymous"`) or render inline SVG only with a strict Content-Security-Policy meta tag (`default-src 'none'; style-src 'unsafe-inline'; img-src data:;`).
+
+Mermaid handles graph-shaped diagrams reliably; hand-built divs and inline SVG handle the more editorial visuals (mass diagrams, cross-sections). Mix the two: don't lean on Mermaid for everything, it'll start to look generic.
 
 ## Scaffold
 
@@ -10,10 +14,17 @@ The architectural review is rendered as a single self-contained HTML file in the
   <head>
     <meta charset="utf-8" />
     <title>Architecture review for {{repo name}}</title>
+    <!-- For private/air-gapped repos, replace with minimal inline CSS and omit third-party CDNs -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script type="module">
+      /* Pin exact version + SRI integrity attribute in sensitive environments */
       import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
-      mermaid.initialize({ startOnLoad: true, theme: "neutral" });
+      mermaid.initialize({
+        startOnLoad: true,
+        theme: "neutral",
+        securityLevel: "strict",
+        flowchart: { htmlLabels: false }
+      });
     </script>
     <style>
       /* small custom layer for things Tailwind doesn't cover cleanly:

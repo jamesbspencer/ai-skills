@@ -1,21 +1,31 @@
 ---
 name: repo-audit
 description: >-
-  Runs a one-shot, read-only quality audit of a whole repository: bugs,
-  security holes, what breaks under real load, risky code without tests, slow
-  paths, and what to delete, merge, or split. Ranked in plain English. Use
-  when the user asks to "audit this codebase", "review the whole repo", "find
-  bloat", "what can I delete", or invokes repo-audit.
+  Whole-repo audit in three modes: standard quality and bloat audit, `shortcut:`
+  (and legacy `ponytail:`) debt ledger, or visual HTML architecture deepening
+  report (explicit request only). Use when asked to "audit this codebase",
+  "find bloat", "shortcut debt", "ponytail debt", "architecture review", or
+  "deepening opportunities".
 license: MIT
 ---
 
 # Repo Audit
 
+Whole-repo auditing with three modes. Pick the mode that matches the request (default: **Standard Audit**). The scan and report phases are read-only; Mode 2 writes a file only if asked, and Mode 3 writes an HTML report to `<tmpdir>` (plus optional `GLOSSARY.md`/ADR updates during grilling).
+
+| Mode | Trigger | Reference |
+|---|---|---|
+| **Standard Audit** *(default)* | "audit this codebase", "review the whole repo", "find bloat", "what can I delete" | Sections 1–4 below |
+| **Shortcut Debt Ledger** | "list the shortcuts", "what did we defer", "shortcut debt", "ponytail debt" | [references/shortcut-debt.md](./references/shortcut-debt.md) |
+| **Architecture Deepening** *(explicit request only)* | "architecture review", "deepening opportunities", visual HTML report | [references/architecture-deepening.md](./references/architecture-deepening.md) |
+
+---
+
+## Standard Audit *(default)*
+
 Audit the whole repo like the senior developer who just inherited it and will be paged when it breaks. Order of importance: correct, safe, holds under load, tested, fast, lean. Lean still matters: every extra line must be read, tested and fixed later. This is a report the user asked for, so give it in full.
 
-> **Note:** For deep-module architectural refactoring proposals rendered as an interactive HTML report with a design grilling loop, use [`architecture-review`](../architecture-review/SKILL.md) instead.
-
-## 1. Map first
+### 1. Map first
 
 - Audit what the user names: a folder, a package, or the whole repo. Nothing named: the whole repo.
 - Read the README, the deploy and build config, the dependency list, the entry points (main, routes, handlers, jobs, CLI commands) and the tests.
@@ -23,7 +33,7 @@ Audit the whole repo like the senior developer who just inherited it and will be
 - Trace the main flows end to end: where data comes in, what is stored, what goes out. Read those paths fully: input from users, money, auth, data writes, background jobs, anything shared between processes.
 - Big repo: go deep where a mistake costs the most, not file by file. Say which parts you did not read.
 
-## 2. Look for
+### 2. Look for
 
 1. **Bug:** wrong result, crash, missed edge case (empty, zero, last item, rounding, time zones), callers that disagree with what a function returns, the same rule applied differently in two places.
 2. **Risk:** security holes (injection, weak randomness, secrets in code, missing checks on input from users), data loss (errors swallowed, writes in the wrong order, no transaction).
@@ -38,15 +48,15 @@ Audit the whole repo like the senior developer who just inherited it and will be
    - merge: near-copies that must change together
    - split: one function or class doing several unrelated jobs, so it is hard to read or test. Split by job, never by line count, and never into helpers that exist only to make a function shorter.
 
-## 3. Check before you report
+### 3. Check before you report
 
 - Every finding needs a concrete case: "this input or situation leads to this wrong result". No case, no finding.
 - Before calling code unused, grep the whole tree for it, including tests, fixtures, config, and string or dynamic references.
-- A shortcut marked with a `shortcut:` (or older `ponytail:`) comment that names its limit and upgrade trigger is a decision, not a finding, unless the expected load already crosses it.
+- A shortcut marked with a `shortcut:` (or older `ponytail:`) comment that names its limit and upgrade trigger is a decision, not a finding, unless the expected load already crosses it. (To list all such markers as a ledger, use the [Shortcut Debt](./references/shortcut-debt.md) mode.)
 - Propose the smallest fix that works. Prefer fixes that delete code. Never add layers, frameworks or config the problem does not need.
 - No style taste, no "consider", no vague worries.
 
-## 4. Output
+### 4. Output
 
 Very simple English: short sentences, everyday words. Explain a technical term the first time you use it. The reader may never have seen this code.
 
@@ -75,6 +85,10 @@ Nothing found: `What this repo does:`, then `Healthy. Nothing to fix.` and one l
 
 One-shot report, changes no code.
 
+---
+
 ## Attribution
 
-- Adapted from [`DietrichGebert/ponytail`](https://github.com/DietrichGebert/ponytail/tree/c018488/skills/ponytail-audit) (MIT License, commit `c018488`, renamed from `ponytail-audit`). See [`THIRD_PARTY_NOTICES.md`](../../THIRD_PARTY_NOTICES.md).
+- **Standard Audit & Shortcut Debt mode:** Adapted from [`DietrichGebert/ponytail`](https://github.com/DietrichGebert/ponytail) (MIT License, commit `c018488`, `ponytail-audit` and `ponytail-debt`).
+- **Architecture Deepening mode:** Adapted from [`mattpocock/skills`](https://github.com/mattpocock/skills/tree/558baad/skills/engineering/improve-codebase-architecture) (MIT License, commit `558baad`, `improve-codebase-architecture`).
+- See [`THIRD_PARTY_NOTICES.md`](../../THIRD_PARTY_NOTICES.md) for full license texts.

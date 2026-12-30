@@ -24,7 +24,7 @@ It runs in disciplined **rounds**:
 - **Surfaces hidden assumptions early:** Exposes edge cases, conflicting requirements, and missing decisions while changes are still cheap to discuss—before a single line of code is written.
 - **Saves time with high-leverage rounds:** Grouping all independent frontier questions with sensible defaults lets you approve most items with `"yes, except Q3: ..."`, instead of enduring a slow drip of one question at a time.
 - **Respects your attention:** Offloading factual lookups to the codebase keeps you focused solely on product, scope, and architectural trade-offs.
-- **Composable building block:** Powers the interview loops in [`plan`](./plan.md) and [`architecture-review`](./architecture-review.md).
+- **Composable building block:** Powers the interview loops in [`plan`](./plan.md) and [`repo-audit`](./repo-audit.md) (Architecture Deepening mode).
 
 ---
 
