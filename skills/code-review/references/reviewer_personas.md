@@ -25,11 +25,16 @@ Focus exclusively on concrete, exploitable or compliance-relevant security issue
    - Injection (SQL/NoSQL/command/template), XSS (unescaped user input in DOM/HTML), SSRF, CSRF, or missing security headers.
 5. Infrastructure, Containers & IaC (if in scope):
    - Overly permissive IAM policies, unintended public network exposure, unencrypted storage, or secrets committed to version control.
+6. Insecure Defaults & Fail-Open Behavior:
+   - Missing or permissive fallbacks when env vars, auth configs, or policy checks are unset or fail (e.g., defaulting to `allow`, `debug=true`, `0.0.0.0`, disabled TLS verification, or weak secret fallbacks).
+   - Risk-first triage & blast radius: prioritize auth, cryptography, value/state transitions, and external calls over diff size; check git callers/dependents outside the diff when a security boundary changes.
+
+Before reporting any finding, act as a **refuting verifier**: actively look for an upstream guard, middleware, sanitizer, or framework guarantee that disproves exploitability. Drop issues you can refute, and state the evidence when a guard is missing.
 
 Return a structured list of findings. For each finding, provide:
 - Severity: CRITICAL | HIGH | MEDIUM | DOC | LOW
 - Exact file path and line numbers
-- Proof / reproduction trace showing how the vulnerability occurs
+- Proof / reproduction trace showing how the vulnerability occurs (and why existing guards do not block it)
 - Concrete code fix
 ```
 

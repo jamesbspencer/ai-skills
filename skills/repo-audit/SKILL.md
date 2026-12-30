@@ -1,23 +1,26 @@
 ---
 name: repo-audit
 description: >-
-  Whole-repo audit in three modes: standard quality and bloat audit, `shortcut:`
-  (and legacy `ponytail:`) debt ledger, or visual HTML architecture deepening
-  report (explicit request only). Use when asked to "audit this codebase",
-  "find bloat", "shortcut debt", "ponytail debt", "architecture review", or
-  "deepening opportunities".
+  Whole-repo audit in four modes: standard quality and bloat audit, `shortcut:`
+  (and legacy `ponytail:`) debt ledger, visual HTML architecture deepening
+  report (explicit request only), or focused security audit (fail-open
+  defaults, differential triage, optional static analysis). Use when
+  asked to "audit this codebase", "find bloat", "shortcut debt", "ponytail
+  debt", "architecture review", "deepening opportunities", "security audit",
+  or "insecure defaults".
 license: MIT
 ---
 
 # Repo Audit
 
-Whole-repo auditing with three modes. Pick the mode that matches the request (default: **Standard Audit**). The scan is read-only and changes no source code: Modes 1 and 2 always write a Markdown report (as an artifact in the agent artifact directory, or to a user-specified file/repo path when requested), and Mode 3 writes an HTML report to `<tmpdir>` (plus optional `GLOSSARY.md`/ADR updates during grilling).
+Whole-repo auditing with four modes. Pick the mode that matches the request (default: **Standard Audit**). The scan is read-only and changes no source code: Modes 1, 2, and 4 write a Markdown report (as an artifact in the agent artifact directory, or to a user-specified file/repo path when requested), and Mode 3 writes an HTML report to `<tmpdir>` (plus optional `GLOSSARY.md`/ADR updates during grilling).
 
 | Mode | Trigger | Reference |
 |---|---|---|
 | **Standard Audit** *(default)* | "audit this codebase", "review the whole repo", "find bloat", "what can I delete" | Sections 1–4 below |
 | **Shortcut Debt Ledger** | "list the shortcuts", "what did we defer", "shortcut debt", "ponytail debt" | [references/shortcut-debt.md](./references/shortcut-debt.md) |
 | **Architecture Deepening** *(explicit request only)* | "architecture review", "deepening opportunities", visual HTML report | [references/architecture-deepening.md](./references/architecture-deepening.md) |
+| **Security Audit** | "security audit", "vulnerability hunt", "insecure defaults", "semgrep scan" | [references/security-audit.md](./references/security-audit.md) |
 
 ---
 
@@ -93,4 +96,5 @@ One-shot report, changes no source code.
 
 - **Standard Audit & Shortcut Debt mode:** Adapted from [`DietrichGebert/ponytail`](https://github.com/DietrichGebert/ponytail) (MIT License, commit `c018488`, `ponytail-audit` and `ponytail-debt`).
 - **Architecture Deepening mode:** Adapted from [`mattpocock/skills`](https://github.com/mattpocock/skills/tree/558baad/skills/engineering/improve-codebase-architecture) (MIT License, commit `558baad`, `improve-codebase-architecture`).
+- **Security Audit mode:** Adapted from [`trailofbits/skills`](https://github.com/trailofbits/skills) (`differential-review`, `insecure-defaults`, `static-analysis`/`semgrep`).
 - See [`THIRD_PARTY_NOTICES.md`](../../THIRD_PARTY_NOTICES.md) for full license texts.

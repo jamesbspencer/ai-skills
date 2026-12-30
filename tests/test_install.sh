@@ -50,6 +50,7 @@ EXPECTED_SKILLS=(
   archify
   code-review
   cpr
+  git-worktrees
   gitea
   openwebui-knowledge
   plan
@@ -57,7 +58,6 @@ EXPECTED_SKILLS=(
   diagnosing-bugs
   codebase-design
   domain-modeling
-  grilling
   research
   prototype
   setup-wizard
@@ -163,17 +163,25 @@ for skill in "${EXPECTED_SKILLS[@]}"; do
     assert_eq true "$([[ -L "${TMP_ALL}/${skill}" ]] && echo true || echo false)" "Default install links ${skill}"
   fi
 done
-for ref in shortcut-debt.md architecture-deepening.md HTML-REPORT.md; do
+for ref in shortcut-debt.md architecture-deepening.md HTML-REPORT.md security-audit.md; do
   assert_eq true "$([[ -f "${TMP_ALL}/repo-audit/references/${ref}" ]] && echo true || echo false)" "repo-audit reference accessible: ${ref}"
 done
+for ref in grilling.md triage.md; do
+  assert_eq true "$([[ -f "${TMP_ALL}/plan/references/${ref}" ]] && echo true || echo false)" "plan reference accessible: ${ref}"
+done
+assert_eq true "$([[ -f "${TMP_ALL}/writing-for-agents/references/refactoring-instructions.md" ]] && echo true || echo false)" "writing-for-agents reference accessible: refactoring-instructions.md"
 
-# 12b. Test --copy preserves repo-audit references
+# 12b. Test --copy preserves repo-audit, plan, and writing-for-agents references
 TMP_COPY_RA=$(mktemp -d)
 TEMP_DIRS+=("$TMP_COPY_RA")
-"$INSTALL_SCRIPT" --target "$TMP_COPY_RA" --copy repo-audit >/dev/null
-for ref in shortcut-debt.md architecture-deepening.md HTML-REPORT.md; do
+"$INSTALL_SCRIPT" --target "$TMP_COPY_RA" --copy repo-audit plan writing-for-agents >/dev/null
+for ref in shortcut-debt.md architecture-deepening.md HTML-REPORT.md security-audit.md; do
   assert_eq true "$([[ -f "${TMP_COPY_RA}/repo-audit/references/${ref}" ]] && echo true || echo false)" "--copy includes repo-audit reference: ${ref}"
 done
+for ref in grilling.md triage.md; do
+  assert_eq true "$([[ -f "${TMP_COPY_RA}/plan/references/${ref}" ]] && echo true || echo false)" "--copy includes plan reference: ${ref}"
+done
+assert_eq true "$([[ -f "${TMP_COPY_RA}/writing-for-agents/references/refactoring-instructions.md" ]] && echo true || echo false)" "--copy includes writing-for-agents reference: refactoring-instructions.md"
 
 # 13. Test empty --target= and --workspace= rejection
 set +e

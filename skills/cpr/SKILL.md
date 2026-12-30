@@ -2,10 +2,11 @@
 name: cpr
 description: >-
   Commit, push, and PR workflow: pre-commit PII/secrets auditing, documentation
-  synchronization, structured conventional commit generation, remote push, and
-  GitHub (`gh`) or Gitea (`gt`) Pull Request creation or update. Use whenever
-  committing, pushing, or opening/updating a PR for code or documentation changes.
-version: 2.1.0
+  synchronization, verification-before-completion gate, conventional commits,
+  branch-disposition finishing menu, remote push, and GitHub (`gh`) or Gitea
+  (`gt`) Pull Request creation or update. Use whenever committing, pushing,
+  finishing a branch, or opening/updating a PR for code or documentation changes.
+version: 2.2.0
 author: Antigravity
 license: MIT
 platforms: [linux, macos]
@@ -15,205 +16,133 @@ metadata:
 
 # CPR: Commit, Push, and PR Workflow
 
-This skill defines the standardized end-to-end procedure for reviewing, sanitizing, documenting, committing, pushing, and opening or updating a Pull Request in a repository.
+End-to-end procedure for auditing, verifying, documenting, committing, pushing, and finishing a branch (or opening/updating a PR).
 
 ---
 
-## 📋 Workflow Overview
+## Workflow Overview
 
 ```mermaid
 graph TD
-    A["1. Inspect Changes"] --> B["2. PII & Secrets Audit"]
-    B --> C{"Leaks Found?"}
-    C -- "Yes (Fixable)" --> D["Auto-Sanitize & Parametrize"]
-    C -- "Yes (Unfixable)" --> E["🛑 HALT: Notify User & Abort"]
-    C -- "No" --> F["3. Documentation Check"]
-    D --> F
-    F --> G["Update docs/ & Guides if needed"]
-    G --> H["4. Stage & Generate Commit Message"]
-    H --> I["5. Push to Remote & Verify"]
-    I --> J{"Feature Branch?"}
-    J -- "Yes" --> K["6. Create / Update Pull Request"]
-    J -- "No (main)" --> L["Done"]
-    K --> L
+    A["1. Inspect & PII Audit"] --> B{"Leaks Found?"}
+    B -- "Fixable" --> C["2. Auto-Sanitize"]
+    B -- "Unfixable" --> D["HALT: Notify User"]
+    B -- "No" --> E["3. Documentation Sync"]
+    C --> E
+    E --> F["4. Verification Gate, Stage & Commit"]
+    F --> G{"Feature Branch & Unspecified?"}
+    G -- "Yes" --> H["5. Choose Disposition (PR / Merge / Keep / Discard)"]
+    G -- "No" --> I["6. Push & Create/Update PR"]
+    H -- "Push / PR" --> I
+    H -- "Merge / Local / Discard" --> J["Done"]
 ```
 
 ---
 
-## 🔍 Phase 1: Review Uncommitted Changes for PII & Secrets
+## Phase 1: Review Uncommitted Changes for PII & Secrets
 
-Before staging any files, systematically inspect all modified and untracked files.
+1. Inspect changed and untracked files:
+   ```bash
+   git status -s && git status -u
+   ```
+2. Run the bundled scanner:
+   ```bash
+   ./skills/cpr/scripts/check-pii.sh
+   # Or global install: ~/.gemini/config/skills/cpr/scripts/check-pii.sh
+   ```
+3. Manually inspect `git diff -U0` and `git diff --cached -U0` for:
+   - **Credentials & secrets:** passwords, bearer tokens, API keys (`sk-...`, `ghp_...`, JWTs), private keys (`.key`, `.pem`).
+   - **PII:** real names, addresses, phone numbers, personal emails.
+   - **Public IPs & personal domains:** replace public WAN IPs and personal ingress domains with `${VAR_NAME}` or `example.com`. Private RFC 1918 / loopback IPs and internal `.lan` hostnames are allowed when standard for the repo.
+   - **Sensitive config files:** `.env`, `.env.*`, `acme.json`, live token configs (must be gitignored with `.example` templates).
 
-### 1. Identify Changed and Untracked Files
-```bash
-git status -s
-git status -u
-```
-
-### 2. Run the PII Scanner Script
-Execute the bundled detection script from either the skill directory or your global installation:
-```bash
-# From repository or skill folder:
-./skills/cpr/scripts/check-pii.sh
-
-# Or from global installation:
-~/.gemini/config/skills/cpr/scripts/check-pii.sh
-```
-
-### 3. Manual Inspection Checklist
-Review git diff output (`git diff -U0` and `git diff --cached -U0`) against the following categories:
-
-| Category | Patterns & Artifacts to Inspect | Action Required |
-|---|---|---|
-| **Credentials & Secrets** | Passwords, bearer tokens, API keys (`sk-...`, `ghp_...`, JWTs), private keys (`-----BEGIN PRIVATE KEY-----`), certificate keys (`.key`, `.pem`). | Strip or replace with environment variables (`${VAR}`). |
-| **Personal Identifiers (PII)** | Real personal names, home addresses, phone numbers, personal email addresses. | Anonymize or use project conventions. |
-| **Public IP Addresses** | Public WAN IPs (e.g. personal home IP, server public IP). Standard private subnets (`127.0.0.1`, `10.0.0.0/8`, `192.168.0.0/16`, `172.16.0.0/12`) are permitted if part of standard network configurations. | Replace public IPs with placeholders or variable references. |
-| **Personal WAN Domains** | Real personal domain names used for WAN ingress (e.g. `*.mycustomdomain.com`). | Replace with environment variables (`${PUBLIC_DOMAIN}`) or `<domain-placeholder>`. Keep internal `.lan` hostnames intact if standard for the project. |
-| **Sensitive Config Files** | `.env`, `.env.*`, `acme.json`, config files containing live tokens (e.g. `hermes/config.yaml`, `.agents/mcp_config.json`). | Ensure added to `.gitignore`. Provide `.example` templates where needed. |
-
-For exhaustive patterns and remediation guides, see [references/pii-remediation.md](references/pii-remediation.md).
+For exhaustive patterns and remediation steps, see [references/pii-remediation.md](references/pii-remediation.md).
 
 ---
 
-## 🛡️ Phase 2: Fix PII Leaks & Remediation Protocol
+## Phase 2: Fix PII Leaks & Remediation Protocol
 
-### Safe Remediation Steps
-1. **Parameterize Secrets**: Move literals to `.env` (which must be ignored in `.gitignore`) and reference them in code/compose using `${VARIABLE_NAME}`.
-2. **Template Sanitization**: If a configuration file with live secrets was tracked (e.g., `config.yaml`):
-   - Copy the sanitized version to `config.yaml.example` with `<PLACEHOLDER>` values.
-   - Add `config.yaml` to `.gitignore`.
-   - Remove the live file from git tracking: `git rm --cached <file>`.
-3. **Domain & IP Sanitization**: Replace hardcoded personal domains with `${SERVICE_PUBLIC_DOMAIN}` or sanitized placeholders (e.g., `example.com` or `<service-public-domain>`).
+1. **Parameterize secrets:** Move literals to `.env` (gitignored) and reference `${VARIABLE_NAME}`.
+2. **Template sanitization:** Copy sanitized config to `<file>.example` with `<PLACEHOLDER>` values, add `<file>` to `.gitignore`, and untrack via `git rm --cached <file>`.
+3. **Domain & IP sanitization:** Replace hardcoded personal domains/IPs with `${VAR_NAME}` or `example.com`.
 
-### 🛑 CRITICAL HALT RULE: Unfixable Leaks
-If a leak cannot be safely and cleanly remediated without risk of data loss, application breakage, or ambiguity:
-- **STOP IMMEDIATELY**.
-- **DO NOT commit or push**.
-- **Notify the user** immediately with:
-  1. The exact file path and line number.
-  2. The sensitive pattern or value detected (redacting the middle characters of live keys).
-  3. The reason why it cannot be automatically resolved (e.g., configuration format does not support variable interpolation, key origin is unknown, or manual user credential rotation is required).
-  4. Prompt the user for instructions on how to proceed.
+### CRITICAL HALT RULE: Unfixable Leaks
+If a leak cannot be safely remediated without risk of data loss, breakage, or ambiguity: **STOP immediately**, do **not** commit or push, and notify the user with file path, line number, redacted value, reason it cannot be auto-fixed, and a prompt for instructions.
 
 ---
 
-## 📚 Phase 3: Ensure All Documentation is Up to Date
+## Phase 3: Ensure All Documentation is Up to Date
 
-Every functional change must be reflected in the project's documentation before committing.
-
-### 1. Audit Changes Against Documentation
-Examine each changed file and identify related documentation:
-
-* **Repository / Catalog**:
-  - Were new skills, tools, or runbooks added?
-  - Update: [README.md](../../README.md) skill catalog and usage guides.
-* **Docker / Services (`docker-compose.yaml`)**:
-  - Were ports, networks, or volumes added or modified?
-  - Were new environment variables or Traefik routers/middlewares added?
-  - Update: Service-specific guides in `docs/` and architecture diagrams.
-* **Reverse Proxy (`traefik/`)**:
-  - Were routers, middlewares, or entrypoints changed in `traefik.yml` or `dynamic.yml`?
-  - Update: Proxy documentation and routing tables.
-* **Identity & Access (`authentik/`)**:
-  - Were ForwardAuth rules, proxy providers, or SSO applications modified?
-  - Update: Authentication guides and application mappings.
-* **Automation & Scripts (Hermes / Cron / Python scripts)**:
-  - Were new maintenance scripts, background jobs, or MCP integrations created?
-  - Update: Automation runbooks, cron schedules, and environment requirements.
-
-### 2. Documentation Standards
-- Keep tables, code blocks, and diagrams (Mermaid) synchronized with actual code.
-- Ensure all relative file links and symbols use valid markdown links.
-- Retain existing formatting, headers, and section conventions.
+Audit each changed file against related docs before committing:
+- **Catalog & guides:** Update `README.md`, `docs/`, routing/architecture tables, Mermaid diagrams, and environment variable documentation when behavior, skills, flags, services, routes, or auth rules change.
+- **Integrity:** Ensure all relative markdown links and symbol references resolve cleanly.
 
 ---
 
-## ✍️ Phase 4: Generate a Detailed Commit Message
+## Phase 4: Verification Gate, Selective Staging & Conventional Commit
+
+### 0. Verification-Before-Completion Gate
+Before committing, pushing, or claiming work is ready:
+- Run the repository's relevant verification command(s) (tests, lint, typecheck, build) **in the current turn** after the final edit — never rely on earlier or assumed passes.
+- Inspect the exit code and summary output directly. If verification fails or was skipped, report the exact failure or gap instead of claiming completion.
 
 ### 1. Stage Changes Selectively
-Never run a blind `git add .` without checking untracked files. Stage specific files or tracked updates:
+Never run a blind `git add .` without checking untracked files:
 ```bash
-git add <file1> <file2> ...
-# or for tracked modifications after review:
-git add -u
-```
-Verify the staged index:
-```bash
-git status
+git add <file1> <file2> ...   # or git add -u for reviewed tracked edits
 git diff --cached --stat
 ```
 
-### 2. Conventional Commit Format
-Structure commit messages according to the Conventional Commits specification:
-```text
-<type>(<optional scope>): <imperative summary in present tense>
-
-<Detailed body explaining WHY this change was made, WHAT was changed, and HOW it impacts the system>
-
-- Key change 1: detail and architectural rationale
-- Key change 2: detail and security/config rationale
-- Documentation: list of updated guides and references
-- Verification: tests or validation steps conducted
-```
-
-For full details on commit types, scopes, and breaking changes, see [references/conventional-commits.md](references/conventional-commits.md).
-
-### 3. Commit Execution
+### 2. Commit Using Conventional Commits
 ```bash
 git commit -m "$(cat <<'EOF'
-<type>(<scope>): <summary>
+<type>(<scope>): <imperative summary>
 
-<Detailed explanation>
+<Detailed body explaining WHY, WHAT, and impact>
 
-- <bullet points>
+- Key changes, documentation updates, and verification run
 EOF
 )"
 ```
+See [references/conventional-commits.md](references/conventional-commits.md) for commit types and scopes.
 
 ---
 
-## 🚀 Phase 5: Push the Changes
+## Phase 5: Branch Disposition (Feature Branches Only)
 
-### 1. Verify Remote & Upstream
-Confirm the target branch and remote:
-```bash
-git branch --show-current
-git remote -v
-```
-
-### 2. Push to Remote
-```bash
-# Standard push
-git push
-
-# If upstream branch is not yet tracked:
-git push -u origin <branch-name>
-```
-
-### 3. Post-Push Verification
-- Check the output of `git push` to ensure all refs were accepted.
-- Run `git status` to verify working tree is clean:
-  ```bash
-  git status
-  ```
-- Output a clear summary of the committed and pushed changes to the user.
+When working on a non-default branch (e.g., `feature/<slug>`):
+- **If the user already asked to push or open/update a PR**, proceed directly to **Phase 6**.
+- **If integration method is unspecified**, ask **before pushing** so unwanted/discarded branches are never published:
+  1. **Push & open/update a Pull Request** (recommended for shared/protected branches)
+  2. **Merge locally** into the base branch and re-run verification (no push)
+  3. **Keep branch as-is** (ask whether to push or keep local-only)
+  4. **Discard branch** *(explicit confirmation required — also remove its worktree via [`git-worktrees`](../git-worktrees/SKILL.md), use `git branch -D` if unmerged, and run `git push origin --delete <branch-name>` only if already pushed)*
 
 ---
 
-## 🔀 Phase 6: Create or Update Pull Request (PR)
+## Phase 6: Push & Create/Update Pull Request (PR)
 
-When pushing from a non-default branch (e.g., `feature/<slug>`), detect the host from `git remote -v` (preferring `upstream` over `origin` when both exist) and use `gh` (GitHub) or `gt` (`gitea-cli` v2.x; see [`skills/gitea/SKILL.md`](../gitea/SKILL.md)).
+### 1. Push to Remote (Options 1, 3-pushed, or direct default-branch commit)
+```bash
+git branch --show-current && git remote -v
+git push                      # or git push -u origin <branch-name>
+git status
+```
 
-Follow [references/pr-workflow.md](references/pr-workflow.md) for the PR body template (`Summary`, `Evidence`, `Merge Danger`) and exact `gh` / `gt` create-or-update commands.
+### 2. Create or Update PR (Option 1)
+Detect the host from `git remote -v` (preferring `upstream` over `origin` when both exist) and use `gh` (GitHub) or `gt` (`gitea-cli` v2.x; see [`skills/gitea/SKILL.md`](../gitea/SKILL.md)).
 
-### Skip When Pushing Directly to Default Branch
-If committing directly to `main`/`master` (where branch protection is not enabled and no feature branch was requested), skip Phase 6 and report the commit SHA and status.
+Follow [references/pr-workflow.md](references/pr-workflow.md) for the PR body template (`Summary`, `Evidence`, `Merge Danger`) and exact `gh` / `gt` commands.
+
+### Skip PR When Pushing Directly to Default Branch
+When committing directly to `main`/`master` (no branch protection and no feature branch requested), skip PR creation and report the commit SHA and status.
 
 ### Final Output
-Include the commit SHA, pushed branch, PII audit result, and clickable PR URL in the final response.
+Include the verification command result, commit SHA, branch/disposition, PII audit result, and clickable PR URL (when created/updated).
 
 ---
 
 ## Attribution
 
-- The Phase 6 PR body template (`Summary`, `Evidence`, `Merge Danger`) is adapted from [`mattpocock/skills` (`skills/engineering/pr`)](https://github.com/mattpocock/skills/tree/558baad/skills/engineering/pr) (MIT License, commit `558baad`), originally inspired by Dex Horthy / Humanlayer [`show-me`](https://github.com/humanlayer/skills/blob/main/plugins/show-me/skills/show-me/SKILL.md). See [`THIRD_PARTY_NOTICES.md`](../../THIRD_PARTY_NOTICES.md).
+- PR body template (`Summary`, `Evidence`, `Merge Danger`): adapted from [`mattpocock/skills` (`skills/engineering/pr`)](https://github.com/mattpocock/skills/tree/558baad/skills/engineering/pr) (MIT License, commit `558baad`), originally inspired by Dex Horthy / Humanlayer [`show-me`](https://github.com/humanlayer/skills/blob/main/plugins/show-me/skills/show-me/SKILL.md).
+- Phase 4 verification-before-completion gate and Phase 5 branch-disposition menu: adapted from [`obra/superpowers`](https://github.com/obra/superpowers) (`verification-before-completion`, `finishing-a-development-branch`, MIT License). See [`THIRD_PARTY_NOTICES.md`](../../THIRD_PARTY_NOTICES.md).

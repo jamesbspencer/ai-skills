@@ -19,7 +19,6 @@ This repository vendors and adapts skills from the following upstream open-sourc
 | [`skills/research/`](./skills/research/) | [`skills/engineering/research/`](https://github.com/mattpocock/skills/tree/558baad/skills/engineering/research) |
 | [`skills/prototype/`](./skills/prototype/) | [`skills/engineering/prototype/`](https://github.com/mattpocock/skills/tree/558baad/skills/engineering/prototype) |
 | [`skills/setup-wizard/`](./skills/setup-wizard/) *(renamed from `wizard`)* | [`skills/engineering/wizard/`](https://github.com/mattpocock/skills/tree/558baad/skills/engineering/wizard) |
-| [`skills/grilling/`](./skills/grilling/) | [`skills/productivity/grilling/`](https://github.com/mattpocock/skills/tree/558baad/skills/productivity/grilling) |
 | [`skills/handoff/`](./skills/handoff/) | [`skills/productivity/handoff/`](https://github.com/mattpocock/skills/tree/558baad/skills/productivity/handoff) |
 | [`skills/writing-for-agents/`](./skills/writing-for-agents/) | [`skills/productivity/writing-for-agents/`](https://github.com/mattpocock/skills/tree/558baad/skills/productivity/writing-for-agents) |
 
@@ -29,7 +28,7 @@ This repository vendors and adapts skills from the following upstream open-sourc
 |---|---|---|
 | [`skills/code-review/`](./skills/code-review/) | [`skills/engineering/code-review/`](https://github.com/mattpocock/skills/tree/558baad/skills/engineering/code-review) | Documented repo standards check, Fowler code smell baseline, and optional `Spec Fidelity Reviewer` axis |
 | [`skills/cpr/`](./skills/cpr/) | [`skills/engineering/pr/`](https://github.com/mattpocock/skills/tree/558baad/skills/engineering/pr) (originally inspired by Dex Horthy / Humanlayer [`show-me`](https://github.com/humanlayer/skills/blob/main/plugins/show-me/skills/show-me/SKILL.md)) | PR body template (`Summary`, `Evidence`, `Merge Danger`) in Phase 6 |
-| [`skills/plan/`](./skills/plan/) | [`grill-with-docs`](https://github.com/mattpocock/skills/tree/558baad/skills/engineering/grill-with-docs), [`grill-me`](https://github.com/mattpocock/skills/tree/558baad/skills/productivity/grill-me), [`to-spec`](https://github.com/mattpocock/skills/tree/558baad/skills/engineering/to-spec), [`to-tickets`](https://github.com/mattpocock/skills/tree/558baad/skills/engineering/to-tickets) | Combined into a single 3-phase `Align → Spec → Tickets` planning workflow (plus interview-only mode) with local/GitHub/Gitea publishing |
+| [`skills/plan/`](./skills/plan/) | [`grill-with-docs`](https://github.com/mattpocock/skills/tree/558baad/skills/engineering/grill-with-docs), [`grill-me`](https://github.com/mattpocock/skills/tree/558baad/skills/productivity/grill-me), [`grilling`](https://github.com/mattpocock/skills/tree/558baad/skills/productivity/grilling), [`to-spec`](https://github.com/mattpocock/skills/tree/558baad/skills/engineering/to-spec), [`to-tickets`](https://github.com/mattpocock/skills/tree/558baad/skills/engineering/to-tickets) | Combined into a single `Align → Spec → Tickets` planning workflow (plus disclosed `references/grilling.md` interview-only mode) with local/GitHub/Gitea publishing |
 | [`skills/repo-audit/`](./skills/repo-audit/) | [`skills/engineering/improve-codebase-architecture/`](https://github.com/mattpocock/skills/tree/558baad/skills/engineering/improve-codebase-architecture) | Architecture Deepening mode (`references/architecture-deepening.md` and `references/HTML-REPORT.md`) merged into `repo-audit` |
 
 ### MIT License
@@ -120,3 +119,17 @@ paths) rather than vendoring upstream source code into this repository. See the 
 [`NOTICE`](https://github.com/tt-a1i/archify/blob/e34325a/NOTICE), and
 [`THIRD_PARTY_NOTICES.md`](https://github.com/tt-a1i/archify/blob/e34325a/THIRD_PARTY_NOTICES.md)
 for full license terms.
+
+---
+
+## Additional Methodology Adaptations (Not Vendored Verbatim)
+
+The following workflows and checklists are original rewrites informed by public upstream open-source repositories:
+
+| Local Path | Upstream Reference | License / Pin | What Was Adapted |
+|---|---|---|---|
+| [`skills/git-worktrees/`](./skills/git-worktrees/) | [`obra/superpowers`](https://github.com/obra/superpowers) (`using-git-worktrees`) | MIT *(unpinned)* | Deterministic worktree placement, `.gitignore` safety check, baseline verification, and cleanup flow |
+| [`skills/cpr/`](./skills/cpr/) | [`obra/superpowers`](https://github.com/obra/superpowers) (`verification-before-completion`, `finishing-a-development-branch`) | MIT *(unpinned)* | Phase 4 fresh-evidence gate and Phase 5 post-verification branch-disposition menu |
+| [`skills/writing-for-agents/references/refactoring-instructions.md`](./skills/writing-for-agents/references/refactoring-instructions.md) | [`humanlayer/skills`](https://github.com/humanlayer/skills) (`improve-claude-md`), [`obra/superpowers`](https://github.com/obra/superpowers) (`writing-skills`) | MIT *(unpinned)* | Conditional `<important if="...">` refactoring guide and Red → Green behavioral verification loop |
+| [`skills/repo-audit/references/security-audit.md`](./skills/repo-audit/references/security-audit.md), [`skills/code-review/references/reviewer_personas.md`](./skills/code-review/references/reviewer_personas.md) | [`trailofbits/skills`](https://github.com/trailofbits/skills) (`differential-review`, `insecure-defaults`, `static-analysis`/`semgrep`) | Upstream repo terms *(unpinned)* | Risk-first triage, fail-open/insecure-defaults checks, `--metrics=off` Semgrep approval gate, and refuting-verifier discipline |
+| [`skills/plan/references/triage.md`](./skills/plan/references/triage.md) | [`mattpocock/skills`](https://github.com/mattpocock/skills) (`skills/engineering/triage`) | MIT *(unpinned)* | Multi-tracker (`gh`/`gt`/local) issue triage mode with duplicate checks, codebase verification, and approval-gated updates |

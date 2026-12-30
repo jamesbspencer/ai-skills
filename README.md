@@ -44,15 +44,16 @@ ai-skills/
 | Skill Name | Description | Docs | Status |
 |---|---|---|---|
 | [`gitea`](./skills/gitea/SKILL.md) | Manage Gitea repositories, issues, PRs, releases, and Actions via `gt` CLI (`gitea-cli`) | [Guide](./docs/gitea.md) | Active |
-| [`cpr`](./skills/cpr/SKILL.md) | Commit, push, and PR workflow: pre-commit PII auditing, documentation sync, conventional commits, push, and GitHub (`gh`) / Gitea (`gt`) PR creation/update with visual Summary, Evidence, and Merge Danger template | [Guide](./docs/cpr.md) | Active |
-| [`code-review`](./skills/code-review/SKILL.md) | Iterative parallel multi-agent code review (Security, Correctness, Architecture/Standards/Fowler smells/Lean anti-bloat, Docs, Tests, optional Spec Fidelity) with automated remediation loop | [Guide](./docs/code-review.md) | Active |
-| [`plan`](./skills/plan/SKILL.md) | End-to-end planning workflow combining align (`grilling` + `domain-modeling`), spec synthesis with confirmed test seams, and tracer-bullet tickets with blocking edges (local, GitHub `gh`, or Gitea `gt`) | [Guide](./docs/plan.md) | Active |
+| [`cpr`](./skills/cpr/SKILL.md) | Commit, push, and PR workflow: pre-commit PII auditing, documentation sync, verification-before-completion gate, conventional commits, push, branch-disposition menu, and GitHub (`gh`) / Gitea (`gt`) PR creation/update with visual Summary, Evidence, and Merge Danger template | [Guide](./docs/cpr.md) | Active |
+| [`code-review`](./skills/code-review/SKILL.md) | Iterative parallel multi-agent code review (Security w/ risk-first triage, fail-open checks & refuting verification, Correctness, Architecture/Standards/Fowler smells/Lean anti-bloat, Docs, Tests, optional Spec Fidelity) with automated remediation loop | [Guide](./docs/code-review.md) | Active |
+| [`plan`](./skills/plan/SKILL.md) | End-to-end intake & planning workflow: optional Phase 0 issue triage (`gh`/`gt`/local), align (`grilling` + `domain-modeling` or interview-only), spec synthesis with confirmed test seams, and tracer-bullet tickets with blocking edges | [Guide](./docs/plan.md) | Active |
+| [`git-worktrees`](./skills/git-worktrees/SKILL.md) | Create, verify ignore safety, run baseline checks, and safely clean up isolated Git worktrees for parallel feature or subagent work | [Guide](./docs/git-worktrees.md) | Active |
 | [`openwebui-knowledge`](./skills/openwebui-knowledge/SKILL.md) | Open WebUI Knowledge Base (RAG) integration to query, search, create, and ingest documents and knowledge collections | [Guide](./docs/openwebui-knowledge.md) | Active |
 | [`archify`](./skills/archify/SKILL.md) | Thin wrapper for external [`tt-a1i/archify`](https://github.com/tt-a1i/archify) (`v3.5.0`, Node >= 18): 10 interactive HTML/SVG diagram types, Story decks, and Explainers (`offer` default) | [Guide](./docs/archify.md) | Active (opt-in) |
 
 ### Curated Upstream Skills (from [`mattpocock/skills`](https://github.com/mattpocock/skills) @ `558baad`, MIT)
 
-> **Note:** Upstream `code-review`, `pr`, `improve-codebase-architecture`, and `grill-with-docs` / `grill-me` / `to-spec` / `to-tickets` are merged into [`code-review`](./skills/code-review/SKILL.md), [`cpr`](./skills/cpr/SKILL.md), [`repo-audit`](./skills/repo-audit/SKILL.md) (Architecture Deepening mode), and [`plan`](./skills/plan/SKILL.md) rather than duplicated. See [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md) for exact upstream paths and the full MIT license text.
+> **Note:** Upstream `code-review`, `pr`, `improve-codebase-architecture`, and `grill-with-docs` / `grill-me` / `grilling` / `to-spec` / `to-tickets` (pinned at `558baad`) plus `triage` (unpinned upstream inspiration) are merged into [`code-review`](./skills/code-review/SKILL.md), [`cpr`](./skills/cpr/SKILL.md), [`repo-audit`](./skills/repo-audit/SKILL.md) (Architecture Deepening mode), and [`plan`](./skills/plan/SKILL.md) rather than duplicated. See [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md) for exact upstream paths and the full MIT license text.
 
 #### Core Engineering Loop
 
@@ -63,12 +64,6 @@ ai-skills/
 | [`codebase-design`](./skills/codebase-design/SKILL.md) | Deep-module design vocabulary (module, interface, depth, seam, adapter, leverage, locality) | [Guide](./docs/codebase-design.md) |
 | [`domain-modeling`](./skills/domain-modeling/SKILL.md) | Sharpen project terminology, stress-test edge cases, and maintain `GLOSSARY.md` and ADRs inline | [Guide](./docs/domain-modeling.md) |
 
-#### Alignment & Planning
-
-| Skill Name | Description | Docs |
-|---|---|---|
-| [`grilling`](./skills/grilling/SKILL.md) | Reusable interview primitive that resolves every branch of a design tree before building | [Guide](./docs/grilling.md) |
-
 #### Standalone Utilities
 
 | Skill Name | Description | Docs |
@@ -77,7 +72,7 @@ ai-skills/
 | [`prototype`](./skills/prototype/SKILL.md) | Build a throwaway prototype (logic HTML file or toggleable UI variants) to answer a design question | [Guide](./docs/prototype.md) |
 | [`setup-wizard`](./skills/setup-wizard/SKILL.md) | Generate an interactive bash wizard for steps only a human can perform (credentials, dashboards, cutovers) | [Guide](./docs/setup-wizard.md) |
 | [`handoff`](./skills/handoff/SKILL.md) | Compact the current conversation into a portable handoff document for another agent or directory | [Guide](./docs/handoff.md) |
-| [`writing-for-agents`](./skills/writing-for-agents/SKILL.md) | Guidance for writing skills, `AGENTS.md`/`CLAUDE.md`, and pointer-linked agent documentation | [Guide](./docs/writing-for-agents.md) |
+| [`writing-for-agents`](./skills/writing-for-agents/SKILL.md) | Guidance for writing skills, refactoring `AGENTS.md`/`CLAUDE.md` with `<important if>` blocks, behavioral skill verification, and pointer-linked agent documentation | [Guide](./docs/writing-for-agents.md) |
 
 ### Curated Upstream Skills (from [`DietrichGebert/ponytail`](https://github.com/DietrichGebert/ponytail) @ `c018488`, MIT)
 
@@ -86,7 +81,7 @@ ai-skills/
 | Skill Name | Description | Docs |
 |---|---|---|
 | [`minimal-mode`](./skills/minimal-mode/SKILL.md) | Lazy senior dev mode (`lite`/`full`/`ultra`): smallest complete change that solves the task without cutting validation, security, or tests *(renamed from `ponytail`)* | [Guide](./docs/minimal-mode.md) |
-| [`repo-audit`](./skills/repo-audit/SKILL.md) | One-shot repo auditing (no source code changes) across 3 modes: standard quality & bloat audit (`ponytail-audit`, Markdown report), `shortcut:` debt ledger (`ponytail-debt`, Markdown report), and visual HTML architecture deepening report (`improve-codebase-architecture`) | [Guide](./docs/repo-audit.md) |
+| [`repo-audit`](./skills/repo-audit/SKILL.md) | One-shot repo auditing (no source code changes) across 4 modes: standard quality & bloat audit (`ponytail-audit`, Markdown report), `shortcut:` debt ledger (`ponytail-debt`, Markdown report), visual HTML architecture deepening report (`improve-codebase-architecture`), and focused security audit (`references/security-audit.md`) | [Guide](./docs/repo-audit.md) |
 
 > *Tip: Keep this catalog updated as you migrate, vendor, or create new skills.*
 
@@ -213,4 +208,5 @@ Use the bundled [`install.sh`](./install.sh) script to quickly symlink or copy s
 - Vendored and adapted skills from [`mattpocock/skills`](https://github.com/mattpocock/skills) (pinned at `558baad`): MIT License.
 - Vendored and adapted skills from [`DietrichGebert/ponytail`](https://github.com/DietrichGebert/ponytail) (pinned at `c018488`, `v5.4.0`): MIT License.
 - Thin wrapper for external [`tt-a1i/archify`](https://github.com/tt-a1i/archify) (pinned reference `e34325a`, `v3.5.0`): Apache-2.0 (not vendored; pre-transition MIT history noted upstream).
+- Additional methodology adaptations (original rewrites, not vendored verbatim) informed by [`obra/superpowers`](https://github.com/obra/superpowers) (MIT), [`humanlayer/skills`](https://github.com/humanlayer/skills) (MIT), and [`trailofbits/skills`](https://github.com/trailofbits/skills) (upstream repo terms).
 - Full mapping and copyright notices in [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md).

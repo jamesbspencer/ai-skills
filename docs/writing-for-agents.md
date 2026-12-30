@@ -1,8 +1,8 @@
 # `writing-for-agents`
 
 > **Skill definition:** [`skills/writing-for-agents/SKILL.md`](../skills/writing-for-agents/SKILL.md)  
-> **Supporting files:** [`SKILL-MECHANICS.md`](../skills/writing-for-agents/SKILL-MECHANICS.md)  
-> **Origin:** Curated from [`mattpocock/skills`](https://github.com/mattpocock/skills) (MIT, `558baad`)
+> **Supporting files:** [`SKILL-MECHANICS.md`](../skills/writing-for-agents/SKILL-MECHANICS.md), [`references/refactoring-instructions.md`](../skills/writing-for-agents/references/refactoring-instructions.md)  
+> **Origin:** Curated from [`mattpocock/skills`](https://github.com/mattpocock/skills) (MIT, `558baad`), with refactoring & behavioral verification guides adapted from [`humanlayer/skills`](https://github.com/humanlayer/skills) (`improve-claude-md`) and [`obra/superpowers`](https://github.com/obra/superpowers) (`writing-skills`)
 
 ---
 

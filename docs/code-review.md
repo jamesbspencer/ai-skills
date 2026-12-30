@@ -2,7 +2,7 @@
 
 > **Skill definition:** [`skills/code-review/SKILL.md`](../skills/code-review/SKILL.md)  
 > **Supporting files:** [`references/reviewer_personas.md`](../skills/code-review/references/reviewer_personas.md), [`scripts/collect_review_scope.sh`](../skills/code-review/scripts/collect_review_scope.sh)  
-> **Origin:** Custom skill incorporating adaptations from [`mattpocock/skills`](https://github.com/mattpocock/skills) (MIT, `558baad`) and [`DietrichGebert/ponytail`](https://github.com/DietrichGebert/ponytail) (MIT, `c018488`, `v5.4.0`)
+> **Origin:** Custom skill incorporating adaptations from [`mattpocock/skills`](https://github.com/mattpocock/skills) (MIT, `558baad`), [`DietrichGebert/ponytail`](https://github.com/DietrichGebert/ponytail) (MIT, `c018488`, `v5.4.0`), and [`trailofbits/skills`](https://github.com/trailofbits/skills) (`differential-review`, `insecure-defaults`)
 
 ---
 
@@ -12,7 +12,7 @@
 
 1. **Collect Review Scope:** Runs [`collect_review_scope.sh`](../skills/code-review/scripts/collect_review_scope.sh) with an optional single `[base_ref]` (default `HEAD`) to summarize git status, changed files, untracked files, and diff stats against that ref. The review itself can cover uncommitted changes, a commit range (`main..HEAD`), or explicit files/directories. Checks for repo standards (`CODING_STANDARDS.md`, `CONTRIBUTING.md`, `AGENTS.md`, `CLAUDE.md`) and any originating spec or issue.
 2. **Spawn Parallel Specialist Reviewers:** Launches three core read-only subagents in parallel (plus an optional fourth when an originating spec/issue exists):
-   - **Security & Auth Reviewer:** Authn/authz, RBAC, secrets, cryptography, input validation, injection/XSS/SSRF/CSRF, and infra/IAM/container configs.
+   - **Security & Auth Reviewer:** Authn/authz, RBAC, secrets, cryptography, input validation, injection/XSS/SSRF/CSRF, infra/IAM/container configs, fail-open/insecure defaults, risk-first blast-radius checks, and refuting verification to drop false positives.
    - **Correctness & Concurrency Reviewer:** Business logic, edge cases, race conditions, resource/memory/stream leaks, error propagation, state consistency, and backwards compatibility.
    - **Architecture & Performance Reviewer:** Complexity, memory bounds, API/UI contracts, database/cloud efficiency, repo standards + Fowler code smell baseline, **lean/anti-bloat checks** (`delete`, `reuse`, `stdlib/native`, `yagni`, `merge`, `split`, respecting deliberate `shortcut:` comments), documentation accuracy, and missing tests.
    - **Spec Fidelity Reviewer *(optional)*:** Compares the diff against an originating spec/issue to flag missing/partial requirements, unintended scope creep, or inaccurate implementations.

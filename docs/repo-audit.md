@@ -1,20 +1,21 @@
 # `repo-audit`
 
 > **Skill definition:** [`skills/repo-audit/SKILL.md`](../skills/repo-audit/SKILL.md)  
-> **Supporting references:** [`shortcut-debt.md`](../skills/repo-audit/references/shortcut-debt.md), [`architecture-deepening.md`](../skills/repo-audit/references/architecture-deepening.md), [`HTML-REPORT.md`](../skills/repo-audit/references/HTML-REPORT.md)  
-> **Origin:** Standard Audit & Shortcut Debt curated from [`DietrichGebert/ponytail`](https://github.com/DietrichGebert/ponytail) (MIT, `c018488`, `v5.4.0`, `ponytail-audit` & `ponytail-debt`). Architecture Deepening mode curated from [`mattpocock/skills`](https://github.com/mattpocock/skills) (MIT, `558baad`, `improve-codebase-architecture`).
+> **Supporting references:** [`shortcut-debt.md`](../skills/repo-audit/references/shortcut-debt.md), [`architecture-deepening.md`](../skills/repo-audit/references/architecture-deepening.md), [`HTML-REPORT.md`](../skills/repo-audit/references/HTML-REPORT.md), [`security-audit.md`](../skills/repo-audit/references/security-audit.md)  
+> **Origin:** Standard Audit & Shortcut Debt curated from [`DietrichGebert/ponytail`](https://github.com/DietrichGebert/ponytail) (MIT, `c018488`, `v5.4.0`, `ponytail-audit` & `ponytail-debt`). Architecture Deepening mode curated from [`mattpocock/skills`](https://github.com/mattpocock/skills) (MIT, `558baad`, `improve-codebase-architecture`). Security Audit mode adapted from [`trailofbits/skills`](https://github.com/trailofbits/skills) (`differential-review`, `insecure-defaults`, `static-analysis`/`semgrep`).
 
 ---
 
 ## What does it do?
 
-`repo-audit` is the single whole-repository auditing skill with **three modes**. The scan is read-only and changes no source code: Modes 1 and 2 always write a Markdown report (to the agent artifact directory, `<tmpdir>`, or a requested repo path), and Mode 3 writes an HTML report to `<tmpdir>` (plus optional `GLOSSARY.md`/ADR updates during grilling):
+`repo-audit` is the single whole-repository auditing skill with **four modes**. The scan is read-only and changes no source code: Modes 1, 2, and 4 write a Markdown report (to the agent artifact directory, `<tmpdir>`, or a requested repo path), and Mode 3 writes an HTML report to `<tmpdir>` (plus optional `GLOSSARY.md`/ADR updates during grilling):
 
 | Mode | Trigger | Output |
 |---|---|---|
 | **Standard Audit** *(default)* | *"audit this codebase"*, *"review the whole repo"*, *"find bloat"*, *"what can I delete?"* | Markdown report (`repo-audit-report.md`): plain-English ranked findings (Bug, Risk, Scale, Missing test, Speed, Lean) |
 | **Shortcut Debt Ledger** | *"list the shortcuts"*, *"what did we defer?"*, *"shortcut debt"*, *"ponytail debt"* | Markdown report (`shortcut-debt-report.md`): grouped ledger of `shortcut:` / `ponytail:` comments with `no-trigger` rot flags |
 | **Architecture Deepening** *(explicit request only)* | *"architecture review"*, *"deepening opportunities"*, visual HTML report | Self-contained HTML report with before/after diagrams + grilling loop |
+| **Security Audit** | *"security audit"*, *"vulnerability hunt"*, *"insecure defaults"*, *"semgrep scan"* | Markdown security report (`security-audit-report.md`): risk-first triage, fail-open checks, optional static analysis, refuting verification |
 
 ### Mode 1: Standard Audit *(default)*
 
@@ -39,7 +40,11 @@ Scans tracked files via `git grep` (respecting `.gitignore`) for every deliberat
 
 ### Mode 3: Architecture Deepening
 
-Scopes to a named subsystem or recent `git log` hot spots (or top-level modules in non-git/shallow repos), reads `GLOSSARY.md` and `docs/adr/` if present, and dispatches a fresh-context sub-agent to surface shallow-module **deepening opportunities** using [`codebase-design`](./codebase-design.md) vocabulary and the deletion test. Writes a self-contained HTML report via `mktemp` (`architecture-review-XXXXXX.html`) with Tailwind/Mermaid before-and-after diagrams and opens it when requested/supported. After you pick a candidate, it runs a [`grilling`](./grilling.md) + [`domain-modeling`](./domain-modeling.md) loop to design the deepened module inline.
+Scopes to a named subsystem or recent `git log` hot spots (or top-level modules in non-git/shallow repos), reads `GLOSSARY.md` and `docs/adr/` if present, and dispatches a fresh-context sub-agent to surface shallow-module **deepening opportunities** using [`codebase-design`](./codebase-design.md) vocabulary and the deletion test. Writes a self-contained HTML report via `mktemp` (`architecture-review-XXXXXX.html`) with Tailwind/Mermaid before-and-after diagrams and opens it when requested/supported. After you pick a candidate, it runs a `grilling` ([`references/grilling.md`](../skills/plan/references/grilling.md)) + [`domain-modeling`](./domain-modeling.md) loop to design the deepened module inline.
+
+### Mode 4: Security Audit
+
+Performs a focused, read-only security audit using risk-first triage (auth, crypto, secrets, injection surfaces, IAM/containers, external calls), a fail-open/insecure-defaults sweep, optional user-approved static analysis (Semgrep with `--metrics=off` and local rules for offline scans; note `--config auto` downloads rules online), and refuting verification to drop false positives. Saves `security-audit-report.md` in the agent artifact directory (`<tmpdir>` fallback or requested repo path). See [`references/security-audit.md`](../skills/repo-audit/references/security-audit.md).
 
 ---
 
@@ -60,10 +65,11 @@ Use `repo-audit` when:
 - Asking *"audit this codebase"*, *"review the whole repo"*, *"find bloat"*, or *"what can I delete?"*
 - Checking deferred shortcuts (*"list the shortcuts"*, *"shortcut debt"*, *"what did we defer?"*).
 - Surveying a repo for shallow-module deepening opportunities (*"architecture review"*, *"find deepening opportunities"*).
+- Running a focused security audit, fail-open/insecure-defaults sweep, or approved static-analysis scan (*"security audit"*, *"insecure defaults"*).
 - Planning a cleanup or stabilization pass before a production launch.
 
 *Do not confuse with [`code-review`](./code-review.md):*
-- Use **`repo-audit`** for one-shot whole-repo health, bloat, shortcut-debt, or architecture-deepening reports (no source code changes).
+- Use **`repo-audit`** for one-shot whole-repo health, bloat, shortcut-debt, architecture-deepening, or standalone security-audit reports (no source code changes).
 - Use **`code-review`** for iterative parallel multi-agent review & auto-remediation of diffs/PRs.
 
 ---

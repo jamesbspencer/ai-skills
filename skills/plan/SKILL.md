@@ -1,35 +1,35 @@
 ---
 name: plan
 description: >-
-  End-to-end planning workflow: aligns on requirements via grilling and domain
-  modeling, synthesizes a spec with confirmed test seams, and breaks the work
-  into tracer-bullet vertical-slice tickets with blocking edges. Use when the
-  user wants to plan a feature, design a change, or break work into tickets.
+  End-to-end planning and intake workflow: triages incoming issues, aligns on
+  requirements via grilling (design-tree interview) and domain modeling,
+  synthesizes a spec with confirmed test seams, and breaks work into
+  tracer-bullet vertical-slice tickets with blocking edges. Use when the user
+  wants to triage issues/backlog, grill or stress-test a plan/decision, design
+  a change, or break work into tickets.
 ---
 
 # Plan (Align → Spec → Tickets)
 
-A single end-to-end planning workflow that moves from a foggy idea to an
-agent-ready spec and ordered tickets. It combines three phases behind explicit
-gates:
+A single end-to-end planning workflow that moves from raw incoming issues or a foggy idea to an agent-ready spec and ordered tickets. It combines an optional intake mode (**Phase 0: Triage**) with three gated phases:
 
 ```text
-Phase 1: Align  ──►  Phase 2: Spec  ──►  Phase 3: Tickets
- (grilling +          (test seams +       (tracer-bullet slices +
-  domain-modeling)     spec template)      blocking edges)
+[Phase 0: Triage]  ──►  Phase 1: Align  ──►  Phase 2: Spec  ──►  Phase 3: Tickets
+ (references/triage)     (grilling +          (test seams +       (tracer-bullet slices +
+                          domain-modeling)     spec template)      blocking edges)
 ```
 
-> **Skip a phase when already settled:** If the conversation already answered
-> every design question, jump straight to **Phase 2**. If a spec already exists,
-> jump straight to **Phase 3**. For brainstorming outside a repo or
-> interview-only mode, run **Phase 1** with `grilling` only (skip
-> `domain-modeling`, Spec, and Tickets).
+> **Pick your entry point:**
+> - **Backlog / issue triage:** Read [references/triage.md](./references/triage.md) (checks duplicates, verifies against code, labels/prioritizes with approval before mutating remote issues).
+> - **Interview-only / "grill me":** Read [references/grilling.md](./references/grilling.md) (skip `domain-modeling`, Spec, and Tickets).
+> - **Decisions already settled:** Jump straight to **Phase 2**.
+> - **Spec already exists:** Jump straight to **Phase 3**.
 
 ---
 
 ## Phase 1: Align (Design-Tree Interview & Domain Model)
 
-Run the **`grilling`** and **`domain-modeling`** skills together:
+Run the **`grilling`** protocol ([references/grilling.md](./references/grilling.md)) and **`domain-modeling`** skill together:
 
 1. Map open decisions as a design tree and ask the whole **frontier** in one
    round, each question numbered with a recommended answer worded so "yes"
@@ -101,7 +101,7 @@ blockers-first (with **`test-driven-dev`** during implementation and **`code-rev
 
 ## Attribution
 
-- Combines and adapts `grill-with-docs`, `grill-me`, `to-spec`, and `to-tickets`
-  from [`mattpocock/skills`](https://github.com/mattpocock/skills/tree/558baad/skills)
-  (MIT License, commit `558baad`). See
+- Combines and adapts `grill-with-docs`, `grill-me`, `grilling`, `to-spec`, `to-tickets`, and `triage`
+  from [`mattpocock/skills`](https://github.com/mattpocock/skills)
+  (MIT License, commit `558baad` for vendored/adapted specs). See
   [`THIRD_PARTY_NOTICES.md`](../../THIRD_PARTY_NOTICES.md).

@@ -1,22 +1,23 @@
 # `plan`
 
 > **Skill definition:** [`skills/plan/SKILL.md`](../skills/plan/SKILL.md)  
-> **Supporting files:** [`references/spec-template.md`](../skills/plan/references/spec-template.md), [`references/ticket-templates.md`](../skills/plan/references/ticket-templates.md)  
-> **Origin:** Custom composite workflow adapting `grill-with-docs`, `grill-me`, `to-spec`, and `to-tickets` from [`mattpocock/skills`](https://github.com/mattpocock/skills) (MIT, `558baad`)
+> **Supporting files:** [`references/triage.md`](../skills/plan/references/triage.md), [`references/grilling.md`](../skills/plan/references/grilling.md), [`references/spec-template.md`](../skills/plan/references/spec-template.md), [`references/ticket-templates.md`](../skills/plan/references/ticket-templates.md)  
+> **Origin:** Custom composite workflow adapting `grill-with-docs`, `grill-me`, `grilling`, `to-spec`, and `to-tickets` from [`mattpocock/skills`](https://github.com/mattpocock/skills) (MIT, `558baad`), plus Phase 0 issue triage inspired by `mattpocock/skills` (`skills/engineering/triage`, unpinned upstream reference)
 
 ---
 
 ## What does it do?
 
-`plan` is an **end-to-end planning workflow** (`Align → Spec → Tickets`) that turns a foggy idea into a structured, agent-ready specification and ordered, executable tickets—gated at each phase so you stay in control.
+`plan` is an **end-to-end intake and planning workflow** (`[Triage] → Align → Spec → Tickets`) that turns raw incoming issues or a foggy idea into a structured, agent-ready specification and ordered, executable tickets—gated at each phase so you stay in control.
 
 ```text
-Phase 1: Align  ──►  Phase 2: Spec  ──►  Phase 3: Tickets
- (grilling +          (test seams +       (tracer-bullet slices +
-  domain-modeling)     spec template)      blocking edges)
+[Phase 0: Triage]  ──►  Phase 1: Align  ──►  Phase 2: Spec  ──►  Phase 3: Tickets
+ (references/triage)     (grilling +          (test seams +       (tracer-bullet slices +
+                          domain-modeling)     spec template)      blocking edges)
 ```
 
-1. **Phase 1 — Align:** Runs [`grilling`](./grilling.md) and [`domain-modeling`](./domain-modeling.md) together. Maps open decisions as a design tree, asks each settled frontier round with recommended answers, looks up facts in the repo itself, updates `GLOSSARY.md` inline as terms crystallize, and offers ADRs only for hard-to-reverse, surprising, real trade-offs.
+0. **Phase 0 — Triage *(optional intake)*:** Uses [`references/triage.md`](../skills/plan/references/triage.md) to check duplicates, verify reports against the codebase, recommend priority/disposition (`ready-for-agent`, `Needs planning`, `Needs info`, `Duplicate`, `Won't fix`), and get user approval before mutating remote GitHub (`gh`) or Gitea (`gt`) issues.
+1. **Phase 1 — Align:** Runs `grilling` ([`references/grilling.md`](../skills/plan/references/grilling.md)) and [`domain-modeling`](./domain-modeling.md) together. Maps open decisions as a design tree, asks each settled frontier round with recommended answers, looks up facts in the repo itself, updates `GLOSSARY.md` inline as terms crystallize, and offers ADRs only for hard-to-reverse, surprising, real trade-offs.
    - *Exit gate:* No open frontier decisions remain; user confirms shared understanding.
 2. **Phase 2 — Spec:** Synthesizes what Phase 1 settled with no new interviewing. Confirms **test seams** first (preferring existing, highest-level seams—ideally one). Drafts the spec using `spec-template.md` (Problem Statement, Solution, User Stories, Implementation Decisions, Testing Decisions, Out of Scope, Further Notes) and optionally publishes it to `.scratch/<feature-slug>/spec.md`, GitHub (`gh`), or Gitea (`gt`, labeled `ready-for-agent`).
    - *Exit gate:* User approves the spec.
@@ -39,6 +40,7 @@ You can skip straight into **Phase 2** (if decisions are already settled) or **P
 
 Use `plan` when:
 
+- Triaging incoming bugs, issues, or backlog items across GitHub (`gh`), Gitea (`gt`), or local Markdown.
 - Starting a non-trivial feature, refactor, or system change that spans multiple steps or PRs.
 - Turning a rough idea into a clean spec plus ordered tickets.
 - You already have a spec and want to break it into vertical-slice tickets with blocking dependencies.
