@@ -15,7 +15,7 @@ set -euo pipefail
 
 PINNED_REPO="https://github.com/tt-a1i/archify"
 PINNED_VERSION="v3.5.0"
-PINNED_COMMIT="4e9bcf3"
+PINNED_COMMIT="e34325a"
 
 fail_missing_node() {
   printf >&2 'Error: Node.js >= 18 is required to run Archify, but was not found or is too old.\n%s\nInstall Node.js >= 18 using your system package manager or a version manager (e.g. nvm, fnm, mise),\nthen re-run this check.\n' "${1:-}"

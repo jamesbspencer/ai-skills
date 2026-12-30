@@ -2,7 +2,7 @@
 
 > **Skill definition:** [`skills/archify/SKILL.md`](../skills/archify/SKILL.md)  
 > **Helper script:** [`skills/archify/scripts/check-archify.sh`](../skills/archify/scripts/check-archify.sh)  
-> **Origin:** Thin wrapper delegating to [`tt-a1i/archify`](https://github.com/tt-a1i/archify) (Apache-2.0, pinned reference `4e9bcf3` / `v3.5.0`).
+> **Origin:** Thin wrapper delegating to [`tt-a1i/archify`](https://github.com/tt-a1i/archify) (Apache-2.0, pinned reference `e34325a` / `v3.5.0`).
 
 ---
 
@@ -23,13 +23,22 @@ Through the external runtime, it supports:
 ## Prerequisites & Setup
 
 1. **Node.js ≥ 18** must be installed and available on `PATH`.
-2. **External Archify checkout or install** (pinned reference `v3.5.0` / `4e9bcf3`):
+2. **External Archify checkout or install** (`v3.5.0` / commit `e34325a`):
 
-```bash
-git clone --depth 1 --branch v3.5.0 https://github.com/tt-a1i/archify "${HOME}/.local/share/archify"
-```
+   `archify` is opt-in and **not** installed automatically by bare `./install.sh`.
 
-   Alternatively, point to an existing checkout via `ARCHIFY_HOME=/path/to/archify` or `ARCHIFY_BIN=/path/to/archify/bin/archify.mjs`.
+   ```bash
+   # Option 1: Let install.sh link the skill and clone the external runtime
+   # (verifies pinned commit SHA; destination defaults to ~/.local/share/archify, override with ARCHIFY_INSTALL_DIR)
+   ./install.sh --with-archify archify
+   ./install.sh --with-archify          # All skills including archify + runtime
+
+   # Option 2: Clone manually, then link the skill explicitly
+   git clone --depth 1 --branch v3.5.0 https://github.com/tt-a1i/archify "${HOME}/.local/share/archify"
+   ./install.sh archify
+   ```
+
+   Alternatively, point to an existing checkout via `ARCHIFY_HOME=/path/to/archify` or `ARCHIFY_BIN=/path/to/archify/bin/archify.mjs`. (If you installed to a custom `ARCHIFY_INSTALL_DIR`, export `ARCHIFY_HOME` to the same path when running standalone `check-archify.sh`.)
 
 3. **Verify:**
 

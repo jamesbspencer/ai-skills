@@ -29,7 +29,7 @@ assert_match() {
   local content="$2"
   local msg="$3"
   ((++TOTAL_TESTS))
-  if echo "$content" | grep -qE "$pattern"; then
+  if echo "$content" | grep -qE -- "$pattern"; then
     echo "  ✅ PASS: $msg"
   else
     echo "  ❌ FAIL: $msg (Output did not match pattern '$pattern')"
@@ -152,12 +152,16 @@ set -e
 assert_eq 1 "$exit_code" "Fails with exit code 1 on non-existent skill"
 assert_match "not found in" "$output" "Logs error on non-existent skill"
 
-# 12. Test default installation installs all skills
+# 12. Test default installation installs all skills except opt-in archify
 TMP_ALL=$(mktemp -d)
 TEMP_DIRS+=("$TMP_ALL")
 output=$("$INSTALL_SCRIPT" --target "$TMP_ALL")
 for skill in "${EXPECTED_SKILLS[@]}"; do
-  assert_eq true "$([[ -L "${TMP_ALL}/${skill}" ]] && echo true || echo false)" "Default install links ${skill}"
+  if [[ "$skill" == "archify" ]]; then
+    assert_eq false "$([[ -L "${TMP_ALL}/${skill}" ]] && echo true || echo false)" "Default install skips opt-in archify"
+  else
+    assert_eq true "$([[ -L "${TMP_ALL}/${skill}" ]] && echo true || echo false)" "Default install links ${skill}"
+  fi
 done
 for ref in shortcut-debt.md architecture-deepening.md HTML-REPORT.md; do
   assert_eq true "$([[ -f "${TMP_ALL}/repo-audit/references/${ref}" ]] && echo true || echo false)" "repo-audit reference accessible: ${ref}"
@@ -269,6 +273,96 @@ assert_eq false "$([[ -e "${TMP_COPY_PY}/openwebui-knowledge/scripts/loose.pyc" 
 TMP_NEW_WS="${TMP_PRUNE}/new-ws-project"
 "$INSTALL_SCRIPT" --workspace "$TMP_NEW_WS" code-review >/dev/null
 assert_eq true "$([[ -L "${TMP_NEW_WS}/.agents/skills/code-review" ]] && echo true || echo false)" "--workspace creates non-existent path containing slash"
+
+# --with-archify help flag, dry-run clone, and missing-runtime hint
+help_out=$("$INSTALL_SCRIPT" --help)
+assert_match "--with-archify" "$help_out" "--help documents --with-archify"
+assert_match "ARCHIFY_INSTALL_DIR" "$help_out" "--help documents ARCHIFY_INSTALL_DIR"
+
+TMP_ARCH_TARGET=$(mktemp -d)
+TEMP_DIRS+=("$TMP_ARCH_TARGET")
+TMP_ARCH_HOME=$(mktemp -d)
+TEMP_DIRS+=("$TMP_ARCH_HOME")
+FAKE_NODE_DIR=$(mktemp -d)
+TEMP_DIRS+=("$FAKE_NODE_DIR")
+printf '#!/bin/sh\necho v20.11.0\n' > "${FAKE_NODE_DIR}/node"
+chmod +x "${FAKE_NODE_DIR}/node"
+
+out=$(HOME="$TMP_ARCH_HOME" PATH="${FAKE_NODE_DIR}:/usr/bin:/bin" ARCHIFY_INSTALL_DIR="${TMP_ARCH_HOME}/archify" \
+  "$INSTALL_SCRIPT" --target "$TMP_ARCH_TARGET" --with-archify --dry-run archify 2>&1)
+assert_match "Would clone https://github.com/tt-a1i/archify" "$out" "--with-archify --dry-run reports planned clone"
+assert_eq false "$([[ -e "${TMP_ARCH_HOME}/archify" ]] && echo true || echo false)" "--with-archify --dry-run does not create clone dir"
+
+out=$(HOME="$TMP_ARCH_HOME" PATH="${FAKE_NODE_DIR}:/usr/bin:/bin" ARCHIFY_INSTALL_DIR="${TMP_ARCH_HOME}/archify" \
+  "$INSTALL_SCRIPT" --target "$TMP_ARCH_TARGET" --with-archify --dry-run 2>&1)
+assert_match "Would symlink: .*/archify" "$out" "--with-archify includes archify when no skills are specified"
+
+# --with-archify with another explicit skill still includes archify
+out=$(HOME="$TMP_ARCH_HOME" PATH="${FAKE_NODE_DIR}:/usr/bin:/bin" ARCHIFY_INSTALL_DIR="${TMP_ARCH_HOME}/archify" \
+  "$INSTALL_SCRIPT" --target "$TMP_ARCH_TARGET" --with-archify --dry-run code-review 2>&1)
+assert_match "Would symlink: .*/archify" "$out" "--with-archify appends archify even when other skills are specified"
+
+# Explicit archify install (without --with-archify) links skill and prints targeted hint
+out=$(HOME="$TMP_ARCH_HOME" PATH="${FAKE_NODE_DIR}:/usr/bin:/bin" ARCHIFY_INSTALL_DIR="${TMP_ARCH_HOME}/archify" \
+  "$INSTALL_SCRIPT" --target "$TMP_ARCH_TARGET" archify 2>&1)
+assert_eq true "$([[ -L "${TMP_ARCH_TARGET}/archify" ]] && echo true || echo false)" "Explicit archify install links archify"
+assert_match "External runtime not ready" "$out" "Prints hint when archify runtime is missing"
+assert_match "--with-archify archify" "$out" "Hint recommends targeted --with-archify archify"
+
+# Node < 18 fails --with-archify
+OLD_NODE_DIR=$(mktemp -d)
+TEMP_DIRS+=("$OLD_NODE_DIR")
+printf '#!/bin/sh\necho v16.20.2\n' > "${OLD_NODE_DIR}/node"
+chmod +x "${OLD_NODE_DIR}/node"
+set +e
+out=$(HOME="$TMP_ARCH_HOME" PATH="${OLD_NODE_DIR}:/usr/bin:/bin" ARCHIFY_INSTALL_DIR="${TMP_ARCH_HOME}/archify-oldnode" \
+  "$INSTALL_SCRIPT" --target "$TMP_ARCH_TARGET" --with-archify --dry-run archify 2>&1)
+rc=$?
+set -e
+assert_eq 1 "$rc" "--with-archify exits 1 on node < 18"
+assert_match "Node\.js >= 18 is required" "$out" "--with-archify reports node version requirement"
+
+# Existing invalid dir & broken symlink & hyphen-prefixed ARCHIFY_INSTALL_DIR
+mkdir -p "${TMP_ARCH_HOME}/invalid-archify"
+set +e
+out=$(HOME="$TMP_ARCH_HOME" PATH="${FAKE_NODE_DIR}:/usr/bin:/bin" ARCHIFY_INSTALL_DIR="${TMP_ARCH_HOME}/invalid-archify" \
+  "$INSTALL_SCRIPT" --target "$TMP_ARCH_TARGET" --with-archify --dry-run archify 2>&1)
+rc=$?
+set -e
+assert_eq 1 "$rc" "--with-archify exits 1 on existing invalid ARCHIFY_INSTALL_DIR"
+assert_match "already exists but does not contain a valid Archify CLI" "$out" "Logs invalid ARCHIFY_INSTALL_DIR error"
+
+ln -s "/nonexistent/archify" "${TMP_ARCH_HOME}/broken-archify"
+set +e
+out=$(HOME="$TMP_ARCH_HOME" PATH="${FAKE_NODE_DIR}:/usr/bin:/bin" ARCHIFY_INSTALL_DIR="${TMP_ARCH_HOME}/broken-archify" \
+  "$INSTALL_SCRIPT" --target "$TMP_ARCH_TARGET" --with-archify --dry-run archify 2>&1)
+rc=$?
+set -e
+assert_eq 1 "$rc" "--with-archify exits 1 on broken symlink ARCHIFY_INSTALL_DIR"
+assert_match "broken symlink" "$out" "Logs broken symlink ARCHIFY_INSTALL_DIR error"
+
+set +e
+out=$(HOME="$TMP_ARCH_HOME" PATH="${FAKE_NODE_DIR}:/usr/bin:/bin" ARCHIFY_INSTALL_DIR="--template=/tmp/evil" \
+  "$INSTALL_SCRIPT" --target "$TMP_ARCH_TARGET" --with-archify --dry-run archify 2>&1)
+rc=$?
+set -e
+assert_eq 1 "$rc" "--with-archify rejects hyphen-prefixed ARCHIFY_INSTALL_DIR"
+assert_match "Invalid ARCHIFY_INSTALL_DIR" "$out" "Logs invalid ARCHIFY_INSTALL_DIR option-injection guard"
+
+# Custom ARCHIFY_INSTALL_DIR is checked idempotently without ARCHIFY_HOME
+MOCK_ARCH_OK="${TMP_ARCH_HOME}/mock_archify"
+mkdir -p "${MOCK_ARCH_OK}/bin"
+touch "${MOCK_ARCH_OK}/bin/archify.mjs" "${MOCK_ARCH_OK}/SKILL.md"
+out=$(HOME="$TMP_ARCH_HOME" PATH="${FAKE_NODE_DIR}:/usr/bin:/bin" ARCHIFY_INSTALL_DIR="$MOCK_ARCH_OK" \
+  "$INSTALL_SCRIPT" --target "$TMP_ARCH_TARGET" --with-archify --dry-run archify 2>&1)
+assert_match "Already installed and ready" "$out" "--with-archify detects ready runtime via ARCHIFY_INSTALL_DIR"
+
+# Unset HOME works with --help
+set +e
+out=$(env -u HOME "$INSTALL_SCRIPT" --help 2>&1)
+rc=$?
+set -e
+assert_eq 0 "$rc" "--help succeeds with unset HOME"
 
 echo ""
 echo "test_install.sh finished: $((TOTAL_TESTS - FAILED_TESTS))/${TOTAL_TESTS} passed."

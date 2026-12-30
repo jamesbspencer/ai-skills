@@ -10,7 +10,7 @@ description: >-
 license: Apache-2.0
 metadata:
   wrapper_for: "tt-a1i/archify"
-  pinned_ref: "4e9bcf3"
+  pinned_ref: "e34325a"
   version: "3.5.0"
 ---
 
@@ -18,7 +18,7 @@ metadata:
 
 Thin wrapper delegating diagram generation, Explainers, Story decks, and Code Analysis to an
 externally installed [`tt-a1i/archify`](https://github.com/tt-a1i/archify) runtime (pinned
-reference: `4e9bcf3`, `v3.5.0`). Keeping the 29 MB Node.js engine outside this repo keeps
+reference: `e34325a`, `v3.5.0`). Keeping the 29 MB Node.js engine outside this repo keeps
 `ai-skills` lean while preserving full upstream functionality.
 
 ## 1. Pre-flight Check

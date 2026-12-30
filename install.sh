@@ -9,11 +9,16 @@ SCRIPT_DIR="$(CDPATH="" cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 SKILLS_DIR="${SCRIPT_DIR}/skills"
 
 # Default configuration
-DEFAULT_TARGET="${HOME}/.gemini/config/skills"
+DEFAULT_TARGET="${HOME:+${HOME}/.gemini/config/skills}"
 TARGET_DIR="${DEFAULT_TARGET}"
 INSTALL_MODE="symlink"   # "symlink" or "copy"
 FORCE=false
 DRY_RUN=false
+WITH_ARCHIFY=false
+ARCHIFY_REPO="https://github.com/tt-a1i/archify"
+ARCHIFY_VERSION="v3.5.0"
+ARCHIFY_COMMIT="e34325a0509413d9e69b4c7a51ad7d79e6f28ab8"
+ARCHIFY_INSTALL_DIR="${ARCHIFY_INSTALL_DIR:-${HOME:+${HOME}/.local/share/archify}}"
 TARGET_LABEL="Antigravity / Gemini (~/.gemini/config/skills)"
 
 # Colors for output
@@ -36,7 +41,9 @@ ${BOLD}DESCRIPTION:${NC}
   Symlinks (or copies) skills from this repository into your agent configuration
   directory (e.g. ~/.gemini/config/skills or ~/.agents/skills).
 
-  If no specific skill names are given, all available skills are installed.
+  If no specific skill names are given, all available skills are installed
+  except optional skills requiring external runtimes (such as archify; pass
+  'archify' explicitly or use --with-archify).
   Broken symlinks at destination are replaced automatically, and dangling
   symlinks pointing into this repository's skills/ directory are pruned.
 
@@ -50,13 +57,16 @@ ${BOLD}OPTIONS:${NC}
   -c, --copy              Install via copying files directly
   -f, --force             Overwrite existing skills/symlinks without prompting (creates backup of existing directories)
   -d, --dry-run           Show planned actions without modifying files
+      --with-archify      Include archify and clone external tt-a1i/archify (${ARCHIFY_VERSION}) if missing
+                          (destination: \$ARCHIFY_INSTALL_DIR, default: ~/.local/share/archify)
   -l, --list              List all available skills in this repository
   -h, --help              Show this help message
 
 ${BOLD}EXAMPLES:${NC}
-  ./install.sh                              # Link all skills to ~/.gemini/config/skills
+  ./install.sh                              # Link all skills except opt-in archify to ~/.gemini/config/skills
   ./install.sh code-review cpr              # Link only specific skills
-  ./install.sh --agents                     # Link all skills to ~/.agents/skills
+  ./install.sh --with-archify archify       # Link archify and clone external runtime (${ARCHIFY_VERSION}) if missing
+  ./install.sh --agents                     # Link all skills except opt-in archify to ~/.agents/skills
   ./install.sh --workspace                  # Link skills into current workspace (.agents/skills)
   ./install.sh --copy --force               # Copy skills instead of symlinking, overwriting existing
   ./install.sh --list                       # Show available skills
@@ -173,6 +183,10 @@ while [[ $# -gt 0 ]]; do
       DRY_RUN=true
       shift
       ;;
+    --with-archify)
+      WITH_ARCHIFY=true
+      shift
+      ;;
     -*)
       echo -e "${RED}Unknown option: $1${NC}" >&2
       show_help
@@ -185,13 +199,35 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+# Ensure a target directory was resolved (handles unset HOME when no --target/--workspace given)
+if [[ -z "$TARGET_DIR" ]]; then
+  echo -e "${RED}Error: Target directory could not be determined (HOME is unset). Use --target <DIR>.${NC}" >&2
+  exit 1
+fi
+
 # If no specific skills chosen, collect all skills from repository
+# (skip archify unless --with-archify is explicitly requested)
 if [[ ${#SELECTED_SKILLS[@]} -eq 0 ]]; then
   for skill_path in "${SKILLS_DIR}"/*; do
     if [[ -d "$skill_path" && -f "${skill_path}/SKILL.md" ]]; then
-      SELECTED_SKILLS+=("$(basename "$skill_path")")
+      skill_name="$(basename "$skill_path")"
+      if [[ "$skill_name" == "archify" && "$WITH_ARCHIFY" != true ]]; then
+        continue
+      fi
+      SELECTED_SKILLS+=("$skill_name")
     fi
   done
+elif [[ "$WITH_ARCHIFY" == true ]]; then
+  _has_archify=false
+  for s in "${SELECTED_SKILLS[@]}"; do
+    if [[ "$s" == "archify" ]]; then
+      _has_archify=true
+      break
+    fi
+  done
+  if [[ "$_has_archify" != true ]]; then
+    SELECTED_SKILLS+=("archify")
+  fi
 fi
 
 if [[ ${#SELECTED_SKILLS[@]} -eq 0 ]]; then
@@ -387,6 +423,88 @@ if [[ -d "$TARGET_DIR" ]]; then
       fi
     fi
   done
+fi
+
+# Optional external Archify runtime check / install
+ARCHIFY_SELECTED=false
+for skill in "${SELECTED_SKILLS[@]}"; do
+  if [[ "$skill" == "archify" ]]; then
+    ARCHIFY_SELECTED=true
+    break
+  fi
+done
+
+if [[ "$WITH_ARCHIFY" == true || "$ARCHIFY_SELECTED" == true ]]; then
+  ARCHIFY_CHECK="${SKILLS_DIR}/archify/scripts/check-archify.sh"
+  if [[ ! -f "$ARCHIFY_CHECK" ]]; then
+    if [[ "$WITH_ARCHIFY" == true ]]; then
+      echo -e "❌ ${RED}archify runtime${NC}: Pre-flight script not found at ${ARCHIFY_CHECK}" >&2
+      ((++ERROR_COUNT))
+    else
+      echo -e "⚠️  ${YELLOW}archify${NC}: Pre-flight script not found at ${ARCHIFY_CHECK}" >&2
+    fi
+  else
+    set +e
+    if [[ -n "$ARCHIFY_INSTALL_DIR" ]]; then
+      archify_check_out="$(ARCHIFY_HOME="${ARCHIFY_HOME:-$ARCHIFY_INSTALL_DIR}" bash "$ARCHIFY_CHECK" 2>&1)"
+    else
+      archify_check_out="$(bash "$ARCHIFY_CHECK" 2>&1)"
+    fi
+    archify_rc=$?
+    set -e
+    if [[ "$WITH_ARCHIFY" == true ]]; then
+      if [[ $archify_rc -eq 0 ]]; then
+        echo -e "✅ ${GREEN}archify runtime${NC}: Already installed and ready"
+      elif [[ $archify_rc -eq 1 ]]; then
+        echo -e "❌ ${RED}archify runtime${NC}: Node.js >= 18 is required before installing Archify" >&2
+        [[ -n "$archify_check_out" ]] && printf '%s\n' "$archify_check_out" >&2
+        ((++ERROR_COUNT))
+      elif [[ $archify_rc -eq 2 ]]; then
+        if [[ -z "$ARCHIFY_INSTALL_DIR" || "$ARCHIFY_INSTALL_DIR" == -* || "$ARCHIFY_INSTALL_DIR" == *$'\n'* || "$ARCHIFY_INSTALL_DIR" == *$'\r'* ]]; then
+          echo -e "❌ ${RED}archify runtime${NC}: Invalid ARCHIFY_INSTALL_DIR '${ARCHIFY_INSTALL_DIR}'" >&2
+          ((++ERROR_COUNT))
+        elif [[ -L "$ARCHIFY_INSTALL_DIR" && ! -e "$ARCHIFY_INSTALL_DIR" ]]; then
+          echo -e "❌ ${RED}archify runtime${NC}: '${ARCHIFY_INSTALL_DIR}' is a broken symlink" >&2
+          ((++ERROR_COUNT))
+        elif [[ -e "$ARCHIFY_INSTALL_DIR" || -L "$ARCHIFY_INSTALL_DIR" ]]; then
+          echo -e "❌ ${RED}archify runtime${NC}: '${ARCHIFY_INSTALL_DIR}' already exists but does not contain a valid Archify CLI" >&2
+          ((++ERROR_COUNT))
+        elif [[ "$DRY_RUN" == true ]]; then
+          echo -e "📦 [DRY-RUN] Would clone ${ARCHIFY_REPO} (${ARCHIFY_VERSION}) -> ${ARCHIFY_INSTALL_DIR}"
+        else
+          _archify_parent="$(dirname -- "$ARCHIFY_INSTALL_DIR")"
+          _archify_stage=""
+          if mkdir -p -- "$_archify_parent" && \
+             _archify_stage="$(mktemp -d "${_archify_parent}/.archify.stage.XXXXXXXX")" && \
+             git clone --depth 1 --branch "$ARCHIFY_VERSION" -- "$ARCHIFY_REPO" "${_archify_stage}/repo"; then
+            _cloned_sha="$(git -C "${_archify_stage}/repo" rev-parse HEAD 2>/dev/null || true)"
+            if [[ "$_cloned_sha" != "$ARCHIFY_COMMIT" ]]; then
+              echo -e "❌ ${RED}archify runtime${NC}: Cloned commit '${_cloned_sha:-unknown}' does not match pinned '${ARCHIFY_COMMIT}'" >&2
+              rm -rf -- "$_archify_stage"
+              ((++ERROR_COUNT))
+            elif mv -- "${_archify_stage}/repo" "$ARCHIFY_INSTALL_DIR"; then
+              rmdir -- "$_archify_stage" 2>/dev/null || true
+              echo -e "✅ ${GREEN}archify runtime${NC}: Cloned ${ARCHIFY_VERSION} (${ARCHIFY_COMMIT:0:7}) -> ${ARCHIFY_INSTALL_DIR}"
+            else
+              echo -e "❌ ${RED}archify runtime${NC}: Failed to move staged clone to ${ARCHIFY_INSTALL_DIR}" >&2
+              rm -rf -- "$_archify_stage"
+              ((++ERROR_COUNT))
+            fi
+          else
+            echo -e "❌ ${RED}archify runtime${NC}: Failed to clone ${ARCHIFY_REPO} (${ARCHIFY_VERSION}) -> ${ARCHIFY_INSTALL_DIR}" >&2
+            [[ -n "$_archify_stage" ]] && rm -rf -- "$_archify_stage"
+            ((++ERROR_COUNT))
+          fi
+        fi
+      else
+        echo -e "❌ ${RED}archify runtime${NC}: Pre-flight check failed (exit ${archify_rc})" >&2
+        [[ -n "$archify_check_out" ]] && printf '%s\n' "$archify_check_out" >&2
+        ((++ERROR_COUNT))
+      fi
+    elif [[ $archify_rc -ne 0 ]]; then
+      echo -e "ℹ️  ${CYAN}archify${NC}: External runtime not ready (run './install.sh --with-archify archify' or see docs/archify.md)"
+    fi
+  fi
 fi
 
 echo ""
