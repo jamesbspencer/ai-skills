@@ -52,6 +52,7 @@ EXPECTED_SKILLS=(
   cpr
   git-worktrees
   gitea
+  init-repo
   openwebui-knowledge
   plan
   test-driven-dev
