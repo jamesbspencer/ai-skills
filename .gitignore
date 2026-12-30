@@ -17,3 +17,6 @@ Thumbs.db
 # Temporary files
 *.tmp
 *.bak
+
+# Generated Archify diagram artifacts
+.archify/
