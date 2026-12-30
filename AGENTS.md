@@ -16,7 +16,7 @@ Run before committing changes:
 - Each skill lives in `skills/<name>/SKILL.md` with lowercase hyphenated `name` and third-person trigger `description` in YAML frontmatter.
 - Use progressive disclosure: keep `SKILL.md` concise (~100–200 lines) and push deep docs, API specs, and examples into `references/` or `examples/`.
 - Put deterministic, repeatable logic in executable scripts under `scripts/`.
-- Keep `README.md` (skill catalog and examples), `install.sh` (usage examples), and `tests/test_install.sh` synchronized whenever a skill is added, renamed, or removed.
+- Keep `README.md` (skill catalog and examples), `docs/<name>.md` (human-readable skill guides), `install.sh` (usage examples), and `tests/test_install.sh` synchronized whenever a skill is added, renamed, or removed.
 
 ## Gotchas
 
